@@ -25,7 +25,7 @@
     <input type="file" name="pdf_file" class="form-control" accept="application/pdf">
     @if(!empty($article->pdf_file))
         <div style="margin-top:10px;">
-            <a href="{{ asset('storage/' . $article->pdf_file) }}" target="_blank" class="btn btn-sm btn-success">
+            <a href="{{ route('admin.articles.pdf', $article) }}" target="_blank" class="btn btn-sm btn-success">
                 <i class="fas fa-file-pdf"></i> Lihat PDF Saat Ini
             </a>
         </div>
@@ -42,7 +42,11 @@
 </div>
 <div class="form-group">
     <label class="checkbox-label">
-        <input type="checkbox" name="is_active" {{ old('is_active', $article->is_active ?? true) ? 'checked' : '' }}> Aktif
+        @if(auth()->user()->isAdmin())
+            <input type="checkbox" name="is_active" value="1" @checked(old('is_active', $article->is_active ?? true))> Terbitkan
+        @else
+            <input type="checkbox" name="pending_review" value="1" @checked(old('pending_review', $article->pending_review ?? false))> Ajukan ke Editor PTA
+        @endif
     </label>
 </div>
 <div class="d-flex gap-2" style="margin-top:24px;">

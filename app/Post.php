@@ -22,7 +22,7 @@ class Post extends Model
     const ANNOUNCEMENT_CATEGORY_BADILAG = 'badilag';
     const ANNOUNCEMENT_CATEGORY_LAIN_LAIN = 'lain-lain';
 
-    protected $fillable = ['title', 'slug', 'content', 'excerpt', 'image', 'category', 'post_category_id', 'news_scope', 'announcement_category', 'workflow_status', 'published_at', 'is_published', 'user_id'];
+    protected $fillable = ['title', 'slug', 'content', 'excerpt', 'image', 'category', 'post_category_id', 'news_scope', 'satker_name', 'announcement_category', 'workflow_status', 'published_at', 'is_published', 'user_id'];
 
     protected $casts = [
         'is_published' => 'boolean',
@@ -188,16 +188,15 @@ class Post extends Model
             return true;
         }
 
-        if ((int) $this->user_id !== (int) $user->id) {
+        if (!$user->canWriteNews() || $this->isPublishedStatus() || (int) $this->user_id !== (int) $user->id) {
             return false;
         }
 
-        if ($user->isAuthorSatker()) {
-            return $this->category === 'berita'
-                && $this->news_scope === self::NEWS_SCOPE_PERADILAN_AGAMA_PAPUA_BARAT;
+        if ($this->news_scope === self::NEWS_SCOPE_PERADILAN_AGAMA_PAPUA_BARAT) {
+            return $this->category === 'berita' && $user->isAuthorSatker();
         }
 
-        return true;
+        return $user->isAuthor();
     }
 
     public function getAnnouncementCategoryLabelAttribute()
@@ -212,12 +211,16 @@ class Post extends Model
 
     public function getSourceAgencyLabelAttribute()
     {
+        if ($this->news_scope === self::NEWS_SCOPE_PERADILAN_AGAMA_PAPUA_BARAT && $this->satker_name) {
+            return $this->satker_name;
+        }
+
         if (!$this->relationLoaded('user') || !$this->user) {
             return null;
         }
 
-        if ($this->user->isAuthorSatker()) {
-            return $this->user->name;
+        if ($this->news_scope === self::NEWS_SCOPE_PERADILAN_AGAMA_PAPUA_BARAT && $this->user->isAuthorSatker()) {
+            return $this->user->satker_name ?: $this->user->name;
         }
 
         return 'PTA Papua Barat';

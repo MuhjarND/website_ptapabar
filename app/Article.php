@@ -24,10 +24,13 @@ class Article extends Model
         'article_category',
         'order',
         'is_active',
+        'user_id',
+        'pending_review',
     ];
 
     protected $casts = [
         'is_active' => 'boolean',
+        'pending_review' => 'boolean',
     ];
 
     public function scopeActive($query)
@@ -109,10 +112,17 @@ class Article extends Model
         }
 
         if ($this->pdf_file) {
-            return asset('storage/' . $this->pdf_file);
+            return $this->pdfDisk() === 'local'
+                ? route('article.pdf', $this)
+                : asset('storage/' . $this->pdf_file);
         }
 
         return null;
+    }
+
+    public function pdfDisk(): string
+    {
+        return str_starts_with((string) $this->pdf_file, 'article-pdfs/') ? 'local' : 'public';
     }
 
     public function getImageUrlAttribute(): ?string

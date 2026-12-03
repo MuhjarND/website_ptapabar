@@ -17,18 +17,18 @@ class AdminSettingsAccessTest extends TestCase
 
         $this->actingAs($author)
             ->get(route('admin.settings.index'))
-            ->assertRedirect(route('admin.dashboard'));
+            ->assertForbidden();
 
         $this->actingAs($author)
             ->post(route('admin.settings.update'), [
                 'site_name' => 'Tidak Boleh',
             ])
-            ->assertRedirect(route('admin.dashboard'));
+            ->assertForbidden();
     }
 
     public function test_admin_can_update_settings()
     {
-        $admin = $this->makeUser('admin-settings@example.com', 'admin');
+        $admin = $this->makeUser('admin-settings@example.com', User::ROLE_SUPER_ADMIN);
 
         $response = $this->actingAs($admin)->post(route('admin.settings.update'), [
             'site_name' => 'PTA Papua Barat Baru',

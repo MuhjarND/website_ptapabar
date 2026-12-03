@@ -5,11 +5,16 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="description" content="{{ $publicSiteSettings['site_description'] }}">
     <title>@yield('title', 'Beranda') - {{ $publicSiteSettings['site_name'] }}</title>
-    <link rel="icon" type="image/webp" href="{{ asset('logo-pta-160.webp') }}">
+    <link rel="icon" type="image/webp" href="{{ asset('logo-pta-96.webp') }}">
     @stack('preloads')
-    <link href="{{ asset('assets/css/public-site.css') }}?v={{ filemtime(public_path('assets/css/public-site.css')) }}" rel="stylesheet">
-    @stack('styles')
-    <link href="{{ asset('assets/css/public-usability.css') }}?v={{ filemtime(public_path('assets/css/public-usability.css')) }}" rel="stylesheet">
+    @if(View::hasSection('home-style-bundle'))
+        <link rel="preload" as="font" type="font/woff2" href="{{ asset('assets/fonts/plus-jakarta-sans-v12-latin.woff2') }}" crossorigin>
+        <link href="{{ asset('assets/css/public-home-bundle.css') }}?v={{ filemtime(public_path('assets/css/public-home-bundle.css')) }}" rel="stylesheet">
+    @else
+        <link href="{{ asset('assets/css/public-site.css') }}?v={{ filemtime(public_path('assets/css/public-site.css')) }}" rel="stylesheet">
+        @stack('styles')
+        <link href="{{ asset('assets/css/public-usability.css') }}?v={{ filemtime(public_path('assets/css/public-usability.css')) }}" rel="stylesheet">
+    @endif
     @php($iconStyles = asset('assets/vendor/fontawesome-6.4.0/css/all.min.css'))
     <link href="{{ $iconStyles }}" rel="stylesheet" media="print" onload="this.media='all'">
     <noscript><link href="{{ $iconStyles }}" rel="stylesheet"></noscript>

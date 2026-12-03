@@ -49,7 +49,7 @@ class PublicMediaTest extends TestCase
 
         $url = '/media-preview/1600/sliders/banner.png';
         $response = $this->get($url)->assertOk()->assertHeader('Content-Type', 'image/webp')
-            ->assertHeader('Cache-Control', 'max-age=604800, public');
+            ->assertHeader('Cache-Control', 'max-age=2592000, public');
         $preview = $response->baseResponse->getFile()->getRealPath();
         try {
             $this->assertSame([1600, 800], array_slice(getimagesize($preview), 0, 2));

@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Post;
+use App\PostCategory;
 use Tests\TestCase;
 
 class WordPressNewsImportTest extends TestCase
@@ -69,6 +70,18 @@ class WordPressNewsImportTest extends TestCase
         $this->get('/berita?sumber=wordpress')->assertOk()
             ->assertSee('Arsip Website Lama')->assertSee('Judul arsip disunting')
             ->assertDontSee('Berita dari Laravel');
+    }
+
+    public function test_leadership_news_is_imported_only_when_requested_and_keeps_its_category(): void
+    {
+        PostCategory::create(['name' => 'Agenda Pimpinan', 'slug' => PostCategory::LEADERSHIP_AGENDA]);
+        $args = $this->arguments(['--apply' => true, '--expect-database' => ':memory:']);
+        $this->artisan('wordpress:import-news', $args)->assertSuccessful();
+        $this->assertDatabaseMissing('posts', ['wordpress_id' => 107]);
+        $this->artisan('wordpress:import-news', $args + ['--include-leadership' => true])->assertSuccessful();
+        $post = Post::where('wordpress_id', 107)->firstOrFail();
+        $this->assertSame(PostCategory::LEADERSHIP_AGENDA, $post->postCategory->slug);
+        $this->assertSame(Post::NEWS_SCOPE_TERKINI, $post->news_scope);
     }
 
     private function arguments(array $flags = []): array

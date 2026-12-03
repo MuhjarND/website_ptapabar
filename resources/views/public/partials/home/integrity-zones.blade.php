@@ -13,7 +13,10 @@
                         rel="noopener"
                     >
                         <span class="integrity-zone-poster">
-                            <img src="{{ \App\Support\HomeImage::url($integrityZone->image, 640) }}" alt="" loading="lazy" decoding="async">
+                            <picture>
+                                <source media="(max-width: 768px)" srcset="{{ \App\Support\HomeImage::url($integrityZone->image, 320) }}">
+                                <img src="{{ \App\Support\HomeImage::url($integrityZone->image, 640) }}" alt="" loading="lazy" decoding="async">
+                            </picture>
                         </span>
                         <span class="integrity-zone-title">{{ $integrityZone->title }}</span>
                     </a>

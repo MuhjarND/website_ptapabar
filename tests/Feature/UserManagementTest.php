@@ -48,6 +48,7 @@ class UserManagementTest extends TestCase
             'name' => 'PA Manokwari',
             'email' => 'satker@example.com',
             'role' => User::ROLE_AUTHOR_SATKER,
+            'satker_name' => 'PA Manokwari',
             'password' => 'secret123',
             'password_confirmation' => 'secret123',
         ])->assertRedirect(route('admin.users.index'));
@@ -74,7 +75,29 @@ class UserManagementTest extends TestCase
             'name' => 'Admin',
             'email' => 'admin-user@example.com',
             'password' => bcrypt('password'),
-            'role' => 'admin',
+            'role' => User::ROLE_SUPER_ADMIN,
         ]);
+    }
+
+    public function test_super_admin_assigns_multiple_roles_without_giving_an_editor_account_management(): void
+    {
+        $super = $this->makeAdmin();
+        $editor = User::factory()->create(['role' => User::ROLE_ADMIN]);
+        $this->actingAs($editor)->get(route('admin.users.index'))->assertForbidden();
+        $this->get(route('admin.settings.index'))->assertForbidden();
+        $this->get(route('admin.service-requests.index'))->assertForbidden();
+
+        $this->actingAs($super)->post(route('admin.users.store'), [
+            'name' => 'Petugas Gabungan', 'email' => 'multi@example.test',
+            'roles' => [User::ROLE_AUTHOR_SATKER, User::ROLE_PPID], 'satker_name' => 'PA Sorong',
+            'password' => 'strong-password', 'password_confirmation' => 'strong-password',
+        ])->assertRedirect(route('admin.users.index'));
+        $multi = User::where('email', 'multi@example.test')->firstOrFail();
+        $this->assertSame([User::ROLE_AUTHOR_SATKER, User::ROLE_PPID], $multi->roleKeys());
+        $this->assertSame('PA Sorong', $multi->satker_name);
+        $this->actingAs($multi)->get(route('admin.berita.index'))->assertOk();
+        $this->get(route('admin.service-requests.index'))->assertOk();
+        $this->get(route('admin.pengumuman.index'))->assertForbidden();
+        $this->get(route('admin.users.index'))->assertForbidden();
     }
 }

@@ -66,6 +66,22 @@ if (postCategorySelect) {
     syncAnnouncementCategoryVisibility();
 }
 
+var satkerSelect = document.getElementById('post-satker-select');
+if (satkerSelect) {
+    var satkerGroup = document.getElementById('post-satker-group');
+    var scopeSelect = document.getElementById('news-scope-select');
+    var publicationType = postCategorySelect || document.querySelector('input[name="category"]');
+    function syncSatkerVisibility() {
+        var show = publicationType.value === 'berita' && scopeSelect.value === satkerSelect.dataset.newsScope;
+        satkerGroup.hidden = !show;
+        satkerSelect.disabled = !show;
+        satkerSelect.required = show;
+    }
+    scopeSelect.addEventListener('change', syncSatkerVisibility);
+    publicationType.addEventListener('change', syncSatkerVisibility);
+    syncSatkerVisibility();
+}
+
 function previewFiles(input) {
     for (var i = 0; i < input.files.length; i++) {
         dt.items.add(input.files[i]);

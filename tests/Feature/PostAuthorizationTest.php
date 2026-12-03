@@ -205,6 +205,7 @@ class PostAuthorizationTest extends TestCase
     public function test_author_satker_only_manages_peradilan_agama_papua_barat_news()
     {
         $satker = $this->makeUser('satker@example.com', User::ROLE_AUTHOR_SATKER);
+        $satker->forceFill(['satker_name' => 'PA Manokwari'])->save();
         $otherAuthor = $this->makeUser('author-normal@example.com', 'author');
 
         $peradilanNews = $this->makePost(
@@ -246,12 +247,64 @@ class PostAuthorizationTest extends TestCase
             'title' => 'Berita Dari Satker',
             'category' => 'berita',
             'news_scope' => Post::NEWS_SCOPE_PERADILAN_AGAMA_PAPUA_BARAT,
+            'satker_name' => 'PA Manokwari',
             'user_id' => $satker->id,
         ]);
 
         $this->actingAs($satker)
             ->delete(route('admin.pengumuman.destroy', $announcement))
             ->assertStatus(403);
+    }
+
+    public function test_super_admin_selects_and_updates_satker_without_changing_author()
+    {
+        $superAdmin = $this->makeUser('super-news@example.com', User::ROLE_SUPER_ADMIN);
+        $this->actingAs($superAdmin)->get(route('admin.berita.create'))
+            ->assertOk()->assertSee('id="post-satker-select"', false);
+
+        $data = [
+            'title' => 'Rapat PA Terpilih',
+            'news_scope' => Post::NEWS_SCOPE_PERADILAN_AGAMA_PAPUA_BARAT,
+            'workflow_status' => Post::STATUS_PUBLISHED,
+        ];
+
+        $this->post(route('admin.berita.store'), $data)->assertSessionHasErrors('satker_name');
+        $this->post(route('admin.berita.store'), $data + ['satker_name' => 'PA Tidak Terdaftar'])
+            ->assertSessionHasErrors('satker_name');
+        $this->post(route('admin.berita.store'), $data + ['satker_name' => 'PA Kaimana'])
+            ->assertRedirect(route('admin.berita.index'));
+
+        $post = Post::where('title', $data['title'])->sole();
+        $this->assertSame('PA Kaimana', $post->satker_name);
+        $this->get(route('home'))->assertOk()->assertSee('news-source-pill">PA Kaimana', false);
+        $this->get(route('post.detail', $post->slug))->assertOk()->assertSeeText('Asal berita: PA Kaimana');
+
+        $this->put(route('admin.berita.update', $post), $data + ['satker_name' => 'PA Sorong'])
+            ->assertRedirect(route('admin.berita.index'));
+        $this->assertDatabaseHas('posts', ['id' => $post->id, 'satker_name' => 'PA Sorong', 'user_id' => $superAdmin->id]);
+
+        $data['news_scope'] = Post::NEWS_SCOPE_TERKINI;
+        $this->put(route('admin.berita.update', $post), $data + ['satker_name' => 'PA Sorong'])
+            ->assertSessionHasErrors('satker_name');
+        $this->put(route('admin.berita.update', $post), $data)->assertRedirect(route('admin.berita.index'));
+        $this->assertNull($post->fresh()->satker_name);
+    }
+
+    public function test_editor_can_edit_news_but_cannot_override_the_assigned_satker()
+    {
+        $editor = $this->makeUser('editor-news@example.com', User::ROLE_ADMIN);
+        $superAdmin = $this->makeUser('owner-news@example.com', User::ROLE_SUPER_ADMIN);
+        $post = $this->makePost($superAdmin, 'Berita dari PA', 'berita', Post::NEWS_SCOPE_PERADILAN_AGAMA_PAPUA_BARAT);
+        $post->update(['satker_name' => 'PA Fakfak']);
+
+        $this->actingAs($editor)->get(route('admin.berita.edit', $post))
+            ->assertOk()->assertDontSee('id="post-satker-select"', false);
+        $this->put(route('admin.berita.update', $post), ['title' => 'Diganti', 'satker_name' => 'PA Kaimana'])
+            ->assertSessionHasErrors('satker_name');
+        $this->put(route('admin.berita.update', $post), ['title' => 'Judul diperbarui'])
+            ->assertRedirect(route('admin.berita.index'));
+
+        $this->assertDatabaseHas('posts', ['id' => $post->id, 'title' => 'Judul diperbarui', 'satker_name' => 'PA Fakfak']);
     }
 
     public function test_post_slug_is_generated_uniquely_for_long_titles()

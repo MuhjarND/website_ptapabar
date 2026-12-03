@@ -1,5 +1,7 @@
 @php
     $currentCategory = old('category', $fixedCategory ?? optional($post)->category ?? 'berita');
+    $satkerScope = \App\Post::NEWS_SCOPE_PERADILAN_AGAMA_PAPUA_BARAT;
+    $showSatker = $currentCategory === 'berita' && old('news_scope', $post?->news_scope) === $satkerScope;
 @endphp
 
 <div class="form-group">
@@ -41,7 +43,7 @@
         </select>
         <small class="text-muted">Field ini hanya digunakan jika jenis publikasi adalah berita.</small>
     </div>
-    @if(!auth()->user()->isAuthorSatker())
+    @if(!auth()->user()->isSatkerOnly())
         <div
             class="form-group"
             id="news-scope-group"
@@ -66,6 +68,19 @@
                 <span class="badge badge-info">{{ \App\Post::newsScopeOptions()[\App\Post::NEWS_SCOPE_PERADILAN_AGAMA_PAPUA_BARAT] }}</span>
             </div>
             <small class="text-muted">Author satker hanya dapat membuat berita Peradilan Agama Papua Barat.</small>
+        </div>
+    @endif
+    @if($fixedCategory !== 'pengumuman' && auth()->user()->isSuperAdmin())
+        @php($selectedSatker = old('satker_name', $post?->satker_name ?? $post?->source_agency_label))
+        <div class="form-group" id="post-satker-group" style="flex:1;min-width:220px" @if(!$showSatker) hidden @endif>
+            <label for="post-satker-select">Satker</label>
+            <select name="satker_name" class="form-control" id="post-satker-select" data-news-scope="{{ $satkerScope }}" @if($showSatker) required @else disabled @endif>
+                <option value="">Pilih satker</option>
+                @foreach(\App\User::satkerOptions() as $satker)
+                    <option value="{{ $satker }}" @selected($selectedSatker === $satker)>{{ $satker }}</option>
+                @endforeach
+            </select>
+            <small class="text-muted">Satker ini akan ditampilkan sebagai asal berita.</small>
         </div>
     @endif
     @endif

@@ -4,7 +4,7 @@
             <div class="container">
                 <div class="section-header">
                     <h2 class="section-title" id="home-media-heading">Video dan Campaign</h2>
-                    <a href="{{ route('gallery.index') }}" class="section-link">Arsip Galeri <i class="fas fa-arrow-right" aria-hidden="true"></i></a>
+                    <a href="{{ route('gallery.index') }}" class="section-link">Selengkapnya <i class="fas fa-arrow-right" aria-hidden="true"></i></a>
                 </div>
                 @include('public.partials.home.showcase-carousel', [
                     'items' => $homeMedia,

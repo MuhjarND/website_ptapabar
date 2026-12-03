@@ -635,6 +635,8 @@
     object-fit: contain;
 }
 
+.integrity-zone-poster picture { display: contents; }
+
 .integrity-zone-title {
     display: block;
     margin-top: 8px;

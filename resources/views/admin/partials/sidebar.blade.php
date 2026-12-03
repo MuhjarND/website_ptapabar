@@ -2,10 +2,10 @@
     $user = auth()->user();
     $isAdmin = $user->isAdmin();
     $publication = [
-        ['Berita', 'newspaper', 'admin.berita'],
+        ...($user->canWriteNews() ? [['Berita', 'newspaper', 'admin.berita']] : []),
         ...($user->canManageAnnouncements() ? [['Pengumuman', 'bullhorn', 'admin.pengumuman']] : []),
+        ...($user->canManageAnnouncements() ? [['Tinta Peradilan', 'book-open', 'admin.articles']] : []),
         ...($isAdmin ? [
-            ['Tinta Peradilan', 'book-open', 'admin.articles'],
             ['Slider Beranda', 'images', 'admin.sliders'],
             ['Popup Beranda', 'image', 'admin.home-popup'],
             ['Pintasan Layanan', 'th-large', 'admin.quicklinks'],
@@ -19,7 +19,9 @@
             ['Menu Navigasi', 'bars', 'admin.navigation'],
         ];
     }
-    $groups['Berita & Publikasi'] = $publication;
+    if ($publication) {
+        $groups['Berita & Publikasi'] = $publication;
+    }
     if ($isAdmin) {
         $groups += [
             'Dokumen' => [
@@ -38,7 +40,6 @@
                 ['Agenda Pimpinan', 'calendar-alt', 'admin.agendas'],
             ],
             'Layanan Publik' => [
-                ['Inbox Layanan Publik', 'inbox', 'admin.service-requests'],
                 ['Rekap Pengaduan', 'clipboard-list', 'admin.pages.managed', ['slug' => 'laporan-rekapitulasi-pengaduan']],
                 ['Hukuman Disiplin', 'shield-alt', 'admin.pages.managed', ['slug' => 'hukuman-disiplin']],
                 ['Laporan Akses Informasi', 'info-circle', 'admin.pages.managed', ['slug' => 'laporan-akses-informasi']],
@@ -48,16 +49,22 @@
             'Master Data' => [
                 ['Kategori Post', 'tags', 'admin.post-categories'],
                 ['Kategori Galeri', 'photo-film', 'admin.gallery-categories'],
-                ['Pengguna', 'users', 'admin.users'],
             ],
             'Pengaturan' => [
                 ['Aplikasi', 'th-large', 'admin.site-applications'],
                 ['Ikon Mengambang', 'location-arrow', 'admin.floating-icons'],
                 ['Tautan Footer', 'link', 'admin.footer-links'],
-                ['Pengaturan Situs', 'cog', 'admin.settings'],
             ],
         ];
     }
+    if ($user->canHandleServiceRequests()) {
+        $groups['Layanan Publik'][] = ['Inbox Layanan Publik', 'inbox', 'admin.service-requests'];
+    }
+    if ($user->isSuperAdmin()) {
+        $groups['Master Data'][] = ['Pengguna', 'users', 'admin.users'];
+        $groups['Pengaturan'][] = ['Pengaturan Situs', 'cog', 'admin.settings'];
+    }
+    $groups['Akun'][] = ['Keamanan Akun', 'lock', 'admin.security'];
     $dashboardActive = request()->routeIs('admin.dashboard');
 @endphp
 <nav class="sidebar-nav" aria-label="Navigasi admin">

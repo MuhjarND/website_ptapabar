@@ -22,7 +22,7 @@ class AdminDashboardTest extends TestCase
             'name' => 'Admin Dashboard',
             'email' => 'admin-dashboard@example.com',
             'password' => bcrypt('password'),
-            'role' => User::ROLE_ADMIN,
+            'role' => User::ROLE_SUPER_ADMIN,
         ]);
 
         Post::create([

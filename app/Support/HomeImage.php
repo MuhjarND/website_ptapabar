@@ -4,7 +4,7 @@ namespace App\Support;
 
 class HomeImage
 {
-    public const SIZES = [640, 960, 1600];
+    public const SIZES = [320, 480, 640, 960, 1600];
 
     public static function url(?string $path, int $size, ?string $external = null): ?string
     {
@@ -13,7 +13,7 @@ class HomeImage
         }
 
         return function_exists('imagewebp') && preg_match('~\A[^/]+/[A-Za-z0-9][A-Za-z0-9._-]*\.(?:jpe?g|png|webp)\z~i', $path)
-            ? route('public-storage.preview', ['size' => $size, 'path' => $path])
+            ? route('public-storage.preview', ['size' => $size, 'path' => $path, 'v' => 2])
             : asset('storage/' . $path);
     }
 
@@ -38,7 +38,7 @@ class HomeImage
         }
 
         $directory = storage_path('framework/cache/image-previews');
-        $cache = $directory . '/' . hash('sha256', $source . '|' . filemtime($source) . '|' . $bytes . '|' . $size) . '.webp';
+        $cache = $directory . '/' . hash('sha256', '2|' . $source . '|' . filemtime($source) . '|' . $bytes . '|' . $size) . '.webp';
         if (is_file($cache)) {
             return $cache;
         }
@@ -95,7 +95,7 @@ class HomeImage
         }
 
         try {
-            if (@imagewebp($preview, $temp, 82) && ($newBytes = filesize($temp)) > 0 && $newBytes < $bytes) {
+            if (@imagewebp($preview, $temp, $size <= 480 ? 76 : 82) && ($newBytes = filesize($temp)) > 0 && $newBytes < $bytes) {
                 @rename($temp, $cache);
             }
 

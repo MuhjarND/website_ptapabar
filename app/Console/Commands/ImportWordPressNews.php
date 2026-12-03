@@ -22,6 +22,7 @@ class ImportWordPressNews extends Command
 {
     protected $signature = 'wordpress:import-news {dump : Path to the phpMyAdmin SQL export}
                             {--all : Include documentation, announcements, articles and the configured slider}
+                            {--include-leadership : Also import published news tagged Agenda Pimpinan}
                             {--apply : Write to Laravel instead of previewing}
                             {--expect-database= : Exact Laravel database name required with --apply}';
     protected $description = 'Pratinjau atau impor satu kali arsip publik WordPress PTA Papua Barat';
@@ -54,7 +55,7 @@ class ImportWordPressNews extends Command
             }
 
             $reader = new WordPressDump($file, config('wordpress.dump_prefix', 'wp_'));
-            [$publications, $thumbnails, $files] = $this->metadata($reader, $all);
+            [$publications, $thumbnails, $files] = $this->metadata($reader, $all, $this->option('include-leadership'));
             [$attachments, $parents] = $all ? $this->attachmentIndex($reader, $files) : [[], []];
             $counts = array_fill_keys(['berita', 'pengumuman', 'artikel', 'slider', 'konten baru', 'rujukan dokumentasi', 'dokumentasi baru'], 0);
             $run = function () use ($reader, $publications, $thumbnails, $files, $attachments, $parents, $categories, $sliderId, $all, $apply, &$counts) {
@@ -144,7 +145,7 @@ class ImportWordPressNews extends Command
         return 0;
     }
 
-    private function metadata(WordPressDump $reader, bool $all): array
+    private function metadata(WordPressDump $reader, bool $all, bool $includeLeadership): array
     {
         $terms = $taxonomies = $parents = $relationships = $thumbnails = $files = [];
         foreach ($reader->rows(['terms', 'term_taxonomy', 'term_relationships', 'postmeta']) as [$table, $row]) {
@@ -184,7 +185,7 @@ class ImportWordPressNews extends Command
             foreach ($references as $reference) {
                 $tagged = array_merge($tagged, $branches[$reference] ?? []);
             }
-            if (in_array('agenda-pimpinan', $tagged, true)) {
+            if (!$includeLeadership && in_array(PostCategory::LEADERSHIP_AGENDA, $tagged, true)) {
                 continue;
             }
             foreach (['pengumuman', 'artikel', 'berita'] as $type) {
@@ -343,6 +344,9 @@ class ImportWordPressNews extends Command
 
     private function mappedCategory(array $terms, Collection $categories): ?int
     {
+        if (in_array(PostCategory::LEADERSHIP_AGENDA, $terms, true)) {
+            return $categories->get(PostCategory::LEADERSHIP_AGENDA);
+        }
         foreach ($terms as $term) {
             $term = $term === 'bimbingan-teknis' ? 'bimtek' : $term;
             if ($categories->has($term)) {

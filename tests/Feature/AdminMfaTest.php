@@ -48,4 +48,31 @@ class AdminMfaTest extends TestCase
             ->get(route('admin-mfa.show'))->assertForbidden();
         $this->get(route('admin.berita.index'))->assertOk();
     }
+
+    public function test_author_can_enroll_from_the_panel_and_use_a_recovery_code_once(): void
+    {
+        $author = User::factory()->create(['role' => User::ROLE_AUTHOR, 'password' => Hash::make('safe-password')]);
+        $this->actingAs($author)->get(route('admin.security.index'))->assertOk();
+        $this->post(route('admin.security.start'), ['password' => 'invalid'])->assertSessionHasErrors('password');
+        $this->post(route('admin.security.start'), ['password' => 'safe-password'])->assertRedirect(route('admin.security.index'));
+        $secret = session('panel_mfa_setup.secret');
+        $this->assertNotEmpty($secret);
+        $this->assertNull($author->fresh()->admin_mfa_secret);
+        $otp = (new Google2FA)->getCurrentOtp($secret);
+        $this->post(route('admin.security.enable'), ['otp_code' => $otp])->assertRedirect(route('admin.security.index'));
+        $codes = session('recovery_codes');
+        $this->assertCount(8, $codes);
+        $this->assertSame(hash('sha256', $codes[0]), $author->fresh()->admin_mfa_recovery_codes[0]);
+        $this->get(route('admin.security.index'))->assertOk()->assertSee($codes[0]);
+        $this->get(route('admin.security.index'))->assertOk()->assertDontSee($codes[0]);
+        $credentials = ['email' => $author->email, 'password' => 'safe-password'];
+        $this->post(route('logout'));
+        $this->post(route('login'), $credentials);
+        $this->get(route('admin.berita.index'))->assertRedirect(route('admin-mfa.show'));
+        $this->post(route('admin-mfa.verify'), ['otp_code' => $codes[0]])->assertRedirect(route('admin.dashboard'));
+        $this->get(route('admin.berita.index'))->assertOk();
+        $this->post(route('logout'));
+        $this->post(route('login'), $credentials);
+        $this->post(route('admin-mfa.verify'), ['otp_code' => $codes[0]])->assertSessionHasErrors('otp_code');
+    }
 }

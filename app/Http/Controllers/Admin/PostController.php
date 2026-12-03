@@ -7,9 +7,11 @@ use App\Post;
 use App\PostCategory;
 use App\PostPhoto;
 use App\Support\ActivityLogger;
+use App\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 
 class PostController extends Controller
 {
@@ -147,8 +149,10 @@ class PostController extends Controller
             $query->workflowStatus($request->workflow_status);
         }
 
-        if (auth()->user()->isAuthorSatker()) {
+        if (auth()->user()->isSatkerOnly()) {
             $query->berita()->newsScope(Post::NEWS_SCOPE_PERADILAN_AGAMA_PAPUA_BARAT);
+        } elseif (!auth()->user()->isAdmin() && !auth()->user()->isAuthorSatker()) {
+            $query->where(fn ($post) => $post->whereNull('news_scope')->orWhere('news_scope', Post::NEWS_SCOPE_TERKINI));
         }
 
         $posts = $query->paginate(15);
@@ -174,7 +178,7 @@ class PostController extends Controller
         $this->authorizePostAccess($post);
         $this->ensureCategoryMatchesContext($post, $fixedCategory);
 
-        $post->load('photos');
+        $post->load(['photos', 'user']);
         $postCategories = PostCategory::orderBy('is_active', 'desc')->orderBy('order')->orderBy('name')->get();
         $viewData = $this->buildViewData($fixedCategory ?: $post->category, $post);
 
@@ -186,6 +190,7 @@ class PostController extends Controller
         $fixedCategory = $this->resolveContextCategory($fixedCategory);
         $category = $this->resolveIncomingCategory($request, $fixedCategory);
         $validated = $this->validatePostRequest($request, $category);
+        $newsScope = $category === 'berita' ? $this->resolveNewsScope($validated) : null;
 
         $data = [
             'title' => $validated['title'],
@@ -194,7 +199,8 @@ class PostController extends Controller
             'excerpt' => Post::sanitizeExcerpt($validated['content'] ?? '', 200),
             'category' => $category,
             'post_category_id' => $category === 'berita' ? ($validated['post_category_id'] ?? null) : null,
-            'news_scope' => $category === 'berita' ? $this->resolveNewsScope($validated) : null,
+            'news_scope' => $newsScope,
+            'satker_name' => $this->resolveSatker($request->user(), $validated, $newsScope),
             'announcement_category' => $category === 'pengumuman' ? ($validated['announcement_category'] ?? null) : null,
             'workflow_status' => $this->resolveWorkflowStatus($request),
             'is_published' => false,
@@ -224,7 +230,8 @@ class PostController extends Controller
         $this->ensureCategoryMatchesContext($post, $fixedCategory);
 
         $category = $this->resolveIncomingCategory($request, $fixedCategory ?: $post->category);
-        $validated = $this->validatePostRequest($request, $category);
+        $validated = $this->validatePostRequest($request, $category, $post);
+        $newsScope = $category === 'berita' ? $this->resolveNewsScope($validated, $post) : null;
 
         $data = [
             'title' => $validated['title'],
@@ -233,7 +240,8 @@ class PostController extends Controller
             'excerpt' => Post::sanitizeExcerpt($validated['content'] ?? '', 200),
             'category' => $category,
             'post_category_id' => $category === 'berita' ? ($validated['post_category_id'] ?? null) : null,
-            'news_scope' => $category === 'berita' ? $this->resolveNewsScope($validated, $post) : null,
+            'news_scope' => $newsScope,
+            'satker_name' => $this->resolveSatker($request->user(), $validated, $newsScope, $post),
             'announcement_category' => $category === 'pengumuman' ? ($validated['announcement_category'] ?? null) : null,
             'workflow_status' => $this->resolveWorkflowStatus($request, $post),
         ];
@@ -285,9 +293,11 @@ class PostController extends Controller
         return redirect()->route($this->successRedirectRouteName($fixedCategory, $category))->with('success', ucfirst($category) . ' berhasil dihapus.');
     }
 
-    protected function validatePostRequest(Request $request, $category)
+    protected function validatePostRequest(Request $request, $category, ?Post $post = null)
     {
         $categoryRule = 'required|in:' . ($category ?: 'berita,pengumuman');
+        $canChooseSatker = $request->user()->isSuperAdmin() && $category === 'berita'
+            && ($request->input('news_scope') ?? $post?->news_scope) === Post::NEWS_SCOPE_PERADILAN_AGAMA_PAPUA_BARAT;
 
         return $request->validate([
             'title' => 'required|string|max:255',
@@ -295,12 +305,13 @@ class PostController extends Controller
             'category' => $categoryRule,
             'post_category_id' => 'nullable|exists:post_categories,id',
             'news_scope' => 'nullable|in:' . implode(',', array_keys(Post::newsScopeOptions())),
+            'satker_name' => ['nullable', 'string', Rule::requiredIf($canChooseSatker), Rule::prohibitedIf(!$canChooseSatker), Rule::in(User::satkerOptions())],
             'announcement_category' => 'nullable|required_if:category,pengumuman|in:' . implode(',', array_keys(Post::announcementCategoryOptions())),
             'workflow_status' => 'nullable|in:' . implode(',', array_keys(Post::workflowStatusOptions())),
             'image' => 'nullable|image|max:2048',
             'photos.*' => 'nullable|file|mimes:jpg,jpeg,png,gif,webp,pdf|max:10240',
             'captions.*' => 'nullable|string|max:255',
-        ]);
+        ], [], ['satker_name' => 'satker']);
     }
 
     protected function storeDocumentationFiles(Request $request, Post $post)
@@ -333,7 +344,7 @@ class PostController extends Controller
 
     protected function resolveContextCategory($fixedCategory = null)
     {
-        if (auth()->user()->isAuthorSatker()) {
+        if (auth()->user()->isSatkerOnly()) {
             if ($fixedCategory === 'pengumuman') {
                 abort(403);
             }
@@ -346,11 +357,30 @@ class PostController extends Controller
 
     protected function resolveNewsScope(array $validated, Post $post = null)
     {
-        if (auth()->user()->isAuthorSatker()) {
+        $user = auth()->user();
+        if ($user->isSatkerOnly()) {
             return Post::NEWS_SCOPE_PERADILAN_AGAMA_PAPUA_BARAT;
         }
 
-        return $validated['news_scope'] ?? optional($post)->news_scope ?? Post::NEWS_SCOPE_TERKINI;
+        $scope = $validated['news_scope'] ?? optional($post)->news_scope ?? Post::NEWS_SCOPE_TERKINI;
+        abort_if($scope === Post::NEWS_SCOPE_PERADILAN_AGAMA_PAPUA_BARAT && !$user->isAdmin() && !$user->isAuthorSatker(), 403);
+
+        return $scope;
+    }
+
+    private function resolveSatker(User $editor, array $validated, ?string $scope, ?Post $post = null): ?string
+    {
+        if ($scope !== Post::NEWS_SCOPE_PERADILAN_AGAMA_PAPUA_BARAT) {
+            return null;
+        }
+
+        if ($editor->isSuperAdmin()) {
+            return $validated['satker_name'];
+        }
+
+        $author = $post ? $post->user : $editor;
+
+        return $post?->satker_name ?? ($author?->isAuthorSatker() ? $author->satker_name : null);
     }
 
     protected function ensureCategoryMatchesContext(Post $post, $fixedCategory = null)
@@ -359,7 +389,7 @@ class PostController extends Controller
             abort(404);
         }
 
-        if (auth()->user()->isAuthorSatker() && $post->news_scope !== Post::NEWS_SCOPE_PERADILAN_AGAMA_PAPUA_BARAT) {
+        if (auth()->user()->isSatkerOnly() && $post->news_scope !== Post::NEWS_SCOPE_PERADILAN_AGAMA_PAPUA_BARAT) {
             abort(403);
         }
     }
@@ -378,18 +408,18 @@ class PostController extends Controller
             return [
                 'pageTitle' => $post ? 'Edit Berita' : 'Tambah Berita',
                 'pageHeading' => $post ? 'Edit Berita' : 'Daftar Berita',
-                'formHeading' => $post ? 'Edit: ' . Str::limit($post->title, 50) : (auth()->user()->isAuthorSatker() ? 'Tambah Berita Peradilan Agama Papua Barat' : 'Tambah Berita Baru'),
+                'formHeading' => $post ? 'Edit: ' . Str::limit($post->title, 50) : (auth()->user()->isSatkerOnly() ? 'Tambah Berita Peradilan Agama Papua Barat' : 'Tambah Berita Baru'),
                 'createLabel' => 'Tambah Berita',
                 'itemLabel' => 'berita',
                 'fixedCategory' => 'berita',
-                'lockedNewsScope' => auth()->user()->isAuthorSatker() ? Post::NEWS_SCOPE_PERADILAN_AGAMA_PAPUA_BARAT : null,
+                'lockedNewsScope' => $this->lockedNewsScope(),
                 'indexRoute' => route('admin.berita.index'),
                 'createRoute' => route('admin.berita.create'),
                 'storeRoute' => route('admin.berita.store'),
                 'backRoute' => route('admin.berita.index'),
                 'showCategoryFilter' => false,
                 'showNewsCategoryFilter' => true,
-                'showNewsScopeFilter' => !auth()->user()->isAuthorSatker(),
+                'showNewsScopeFilter' => $this->lockedNewsScope() === null,
                 'showAnnouncementCategoryFilter' => false,
                 'showWorkflowStatusFilter' => true,
                 'workflowStatusOptions' => $workflowStatusOptions,
@@ -425,7 +455,7 @@ class PostController extends Controller
             'createLabel' => 'Tambah Post',
             'itemLabel' => 'post',
             'fixedCategory' => null,
-            'lockedNewsScope' => auth()->user()->isAuthorSatker() ? Post::NEWS_SCOPE_PERADILAN_AGAMA_PAPUA_BARAT : null,
+            'lockedNewsScope' => $this->lockedNewsScope(),
             'indexRoute' => route('admin.posts.index'),
             'createRoute' => route('admin.posts.create'),
             'storeRoute' => route('admin.posts.store'),
@@ -437,6 +467,16 @@ class PostController extends Controller
             'showWorkflowStatusFilter' => true,
             'workflowStatusOptions' => $workflowStatusOptions,
         ];
+    }
+
+    private function lockedNewsScope(): ?string
+    {
+        $user = auth()->user();
+        if ($user->isSatkerOnly()) {
+            return Post::NEWS_SCOPE_PERADILAN_AGAMA_PAPUA_BARAT;
+        }
+
+        return !$user->isAdmin() && !$user->isAuthorSatker() ? Post::NEWS_SCOPE_TERKINI : null;
     }
 
     protected function indexRouteName($category)

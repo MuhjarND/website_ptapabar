@@ -267,9 +267,9 @@ class PublicHomePageTest extends TestCase
         $response = $this->get(route('home'));
 
         $response->assertOk();
-        $response->assertSee('assets/css/public-home.css', false);
+        $response->assertSee('assets/css/public-home-bundle.css', false)->assertDontSee('assets/css/public-home.css', false);
         $response->assertSee('assets/js/public-home.js', false);
-        $response->assertSee('<link rel="icon" type="image/webp" href="' . asset('logo-pta-160.webp') . '">', false);
+        $response->assertSee('<link rel="icon" type="image/webp" href="' . asset('logo-pta-96.webp') . '">', false);
         $response->assertSeeText('MAJU: Modern, Akuntabel, Jujur, Unggul');
         $response->assertSee('Slider Utama');
         $dom = new DOMDocument();

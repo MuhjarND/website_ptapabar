@@ -15,7 +15,7 @@ class DatabaseSeeder extends Seeder
             'name' => 'Administrator',
             'email' => 'admin@admin.com',
             'password' => bcrypt('password'),
-            'role' => 'admin',
+            'role' => 'super_admin',
         ]);
 
         // Create author user

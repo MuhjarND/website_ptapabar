@@ -3,8 +3,8 @@
         @php
             $imageUrl = \App\Support\HomeImage::url($slider->image, 1600, $slider->image_url);
             $mobileImageUrl = $slider->image
-                ? \App\Support\HomeImage::url($slider->image, 640)
-                : \App\Support\HomeImage::wordpressPreview($imageUrl, 640);
+                ? \App\Support\HomeImage::url($slider->image, 480)
+                : \App\Support\HomeImage::wordpressPreview($imageUrl, 480);
         @endphp
         <div class="slide {{ $index === 0 ? 'active' : '' }}">
             <picture>

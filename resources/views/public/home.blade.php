@@ -1,16 +1,13 @@
 @extends('layouts.public')
 @section('title', 'Beranda')
 @section('body-class', 'home-pa-layout')
-
-@push('styles')
-<link href="{{ asset('assets/css/public-home.css') }}?v={{ filemtime(public_path('assets/css/public-home.css')) }}" rel="stylesheet">
-<link href="{{ asset('assets/css/public-pa-layout.css') }}?v={{ filemtime(public_path('assets/css/public-pa-layout.css')) }}" rel="stylesheet">
-@endpush
+@section('home-style-bundle', 'yes')
 
 @if(!empty($homePopup['image']))
-    @php($mobilePopup = \App\Support\HomeImage::url($homePopup['image'], 640))
+    @php($mobilePopup = \App\Support\HomeImage::url($homePopup['image'], 480))
+    @php($desktopPopup = \App\Support\HomeImage::url($homePopup['image'], 960))
     @push('preloads')
-        <link rel="preload" as="image" href="{{ $mobilePopup }}" media="(max-width: 768px)" fetchpriority="high">
+        <link rel="preload" as="image" href="{{ $desktopPopup }}" media="(min-width: 769px)">
     @endpush
 @endif
 
@@ -21,12 +18,20 @@
                 <button type="submit" aria-label="Tutup pengumuman" autofocus>&times;</button>
             </form>
             <picture>
-                <source media="(max-width: 768px)" srcset="{{ $mobilePopup }}">
-                <img src="{{ \App\Support\HomeImage::url($homePopup['image'], 960) }}" alt="{{ $homePopup['alt'] ?? 'Informasi PTA Papua Barat' }}" decoding="async">
+                <source media="(max-width: 768px)" data-srcset="{{ $mobilePopup }}">
+                <img data-src="{{ $desktopPopup }}" alt="{{ $homePopup['alt'] ?? 'Informasi PTA Papua Barat' }}" decoding="async">
             </picture>
         </dialog>
     @endif
     @include('public.partials.home.hero-slider')
+    @if(!empty($homePopup['image']))
+        <div class="container home-popup-notice">
+            <a href="{{ $mobilePopup }}" data-home-popup-open aria-haspopup="dialog">
+                <i class="fas fa-bullhorn" aria-hidden="true"></i> {{ $homePopup['alt'] ?? 'Informasi PTA Papua Barat' }}
+                <span>Lihat informasi &rarr;</span>
+            </a>
+        </div>
+    @endif
     @include('public.partials.home.welcome-strip')
     @include('public.partials.home.quick-links')
     <div class="home-publications">

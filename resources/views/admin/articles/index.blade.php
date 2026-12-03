@@ -40,16 +40,20 @@
                             @endif
                         </td>
                         <td>{{ $article->order }}</td>
-                        <td>{!! $article->is_active ? '<span class="badge badge-success">Aktif</span>' : '<span class="badge badge-secondary">Nonaktif</span>' !!}</td>
+                        <td><span class="badge {{ $article->is_active ? 'badge-success' : 'badge-secondary' }}">{{ $article->is_active ? 'Terbit' : ($article->pending_review ? 'Menunggu review' : 'Draf') }}</span></td>
                         <td>
                             <div class="d-flex gap-2">
-                                <a href="{{ $article->target_url }}" target="_blank" class="btn btn-sm btn-success"><i class="fas fa-eye"></i></a>
+                                @if($article->is_active)
+                                    <a href="{{ $article->target_url }}" target="_blank" class="btn btn-sm btn-success"><i class="fas fa-eye"></i></a>
+                                @endif
+                                @if(auth()->user()->isAdmin() || !$article->is_active)
                                 <a href="{{ route('admin.articles.edit', $article) }}" class="btn btn-sm btn-primary"><i class="fas fa-edit"></i></a>
                                 <form method="POST" action="{{ route('admin.articles.destroy', $article) }}" onsubmit="return confirm('Hapus artikel ini?')">
                                     @csrf
                                     @method('DELETE')
                                     <button class="btn btn-sm btn-danger"><i class="fas fa-trash"></i></button>
                                 </form>
+                                @endif
                             </div>
                         </td>
                     </tr>

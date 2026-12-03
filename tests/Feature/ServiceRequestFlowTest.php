@@ -56,7 +56,7 @@ class ServiceRequestFlowTest extends TestCase
             'name' => 'Admin Layanan',
             'email' => 'admin-layanan@example.com',
             'password' => bcrypt('password'),
-            'role' => User::ROLE_ADMIN,
+            'role' => User::ROLE_PPID,
         ]);
 
         $serviceRequest = ServiceRequest::create([

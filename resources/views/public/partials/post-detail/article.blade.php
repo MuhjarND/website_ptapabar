@@ -24,6 +24,9 @@
         @elseif($post->wordpress_id)
             <span>Arsip website PTA Papua Barat</span>
         @endif
+        @if($post->news_scope === \App\Post::NEWS_SCOPE_PERADILAN_AGAMA_PAPUA_BARAT && $post->source_agency_label)
+            <span>Asal berita: {{ $post->source_agency_label }}</span>
+        @endif
     </div>
 
     @if($post->image_url)

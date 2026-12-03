@@ -56,6 +56,31 @@ class ArticleManagementTest extends TestCase
         ]);
     }
 
+    public function test_author_can_submit_a_private_article_pdf_but_only_editor_can_publish_it(): void
+    {
+        Storage::fake('local');
+        $owner = User::factory()->create(['role' => User::ROLE_AUTHOR]);
+        $other = User::factory()->create(['role' => User::ROLE_AUTHOR]);
+        $this->actingAs($owner)->post(route('admin.articles.store'), [
+            'title' => 'Draf penulis', 'article_category' => Article::CATEGORY_BADILAG,
+            'pdf_file' => UploadedFile::fake()->create('draft.pdf', 1, 'application/pdf'),
+            'pending_review' => '1', 'is_active' => '1',
+        ])->assertRedirect(route('admin.articles.index'));
+        $article = Article::firstOrFail();
+        $this->assertFalse($article->is_active);
+        $this->assertTrue($article->pending_review);
+        Storage::disk('local')->assertExists($article->pdf_file);
+        $this->get(route('article.pdf', $article))->assertNotFound();
+        $this->get(route('admin.articles.pdf', $article))->assertOk();
+        $this->actingAs($other)->get(route('admin.articles.pdf', $article))->assertForbidden();
+        $this->put(route('admin.articles.update', $article), [])->assertForbidden();
+        $this->actingAs($this->makeAdmin())->put(route('admin.articles.update', $article), [
+            'title' => 'Draf penulis', 'article_category' => Article::CATEGORY_BADILAG, 'is_active' => '1',
+        ])->assertRedirect(route('admin.articles.index'));
+        $this->get(route('article.pdf', $article))->assertOk();
+        $this->actingAs($owner)->get(route('admin.articles.edit', $article))->assertForbidden();
+    }
+
     protected function makeAdmin()
     {
         return User::create([

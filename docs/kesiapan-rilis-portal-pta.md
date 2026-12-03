@@ -39,6 +39,8 @@ Pastikan document root tetap `public`, URL `/storage/...` yang tidak ditemukan d
 
 Untuk optimasi gambar beranda, aktifkan ekstensi `gd` dengan dukungan WebP pada PHP 8.5 yang dipakai web server. Ekstensi `exif` mempertahankan orientasi foto JPEG dari kamera. Pastikan `storage/framework/cache` bisa ditulis. Versi gambar yang diperkecil dibuat saat pertama diminta dan disimpan di `storage/framework/cache/image-previews`. Cache ini bisa dibersihkan jika ruang penyimpanan menipis. Di mobile, gambar beranda dari unggahan WordPress lama memakai versi kecil dari CDN Jetpack dengan gambar asli sebagai cadangan. Thumbnail YouTube tetap dimuat dari YouTube.
 
+Setelah mengubah CSS publik, jalankan `npm run build:public-css` dan ikut unggah `public-home-bundle.css`. Pastikan server mengirim Brotli atau gzip untuk HTML, CSS, dan JavaScript. Di ponsel, poster popup dan Google Maps baru dimuat saat pengunjung membukanya. Font ikon ringkas dibuat dari Font Awesome yang sudah disertakan dengan lisensi OFL; ikon yang tidak tercakup tetap menggunakan font cadangan.
+
 ## Arsip WordPress Tanpa Sinkronisasi
 
 Konten berita, pengumuman, artikel, dan data slider yang sudah diimpor dimiliki Laravel. Situs tidak membutuhkan aplikasi, API, database, atau jadwal sinkronisasi WordPress. Foto dan dokumen tetap disajikan sebagai file statis melalui URL asal. Bagian **Dokumentasi** memakai lampiran yang tercatat untuk posting itu, referensi galeri, serta gambar dan PDF yang ditautkan di dalam isi berita.

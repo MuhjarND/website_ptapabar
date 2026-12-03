@@ -17,8 +17,20 @@ Route::post('admin-verifikasi', 'Auth\AdminMfaController@verify')
 // Admin Routes
 Route::prefix('admin')->middleware(['auth', 'admin'])->name('admin.')->group(function () {
     Route::get('/', 'Admin\DashboardController@index')->name('dashboard');
+    Route::get('akun/keamanan', 'Auth\AdminMfaController@settings')->name('security.index');
+    Route::post('akun/keamanan', 'Auth\AdminMfaController@start')->middleware('throttle:5,1')->name('security.start');
+    Route::post('akun/keamanan/konfirmasi', 'Auth\AdminMfaController@enable')->middleware('throttle:5,1')->name('security.enable');
+    Route::resource('users', 'Admin\UserController')->except(['show'])->middleware('can:manage-users');
+    Route::resource('articles', 'Admin\ArticleController')->except(['show'])->middleware('can:write-articles');
+    Route::get('articles/{article}/pdf', 'Admin\ArticleController@download')->middleware('can:write-articles')->name('articles.pdf');
+    Route::middleware('can:handle-service-requests')->group(function () {
+        Route::resource('service-requests', 'Admin\ServiceRequestController')->only(['index', 'show', 'update']);
+        Route::get('service-requests/{service_request}/attachment', 'Admin\ServiceRequestController@download')->name('service-requests.download');
+    });
+    Route::get('settings', 'Admin\SettingController@index')->middleware('can:manage-users')->name('settings.index');
+    Route::post('settings', 'Admin\SettingController@update')->middleware('can:manage-users')->name('settings.update');
 
-    // Posts - accessible by admin + author
+    Route::middleware('can:write-news')->group(function () {
     Route::prefix('berita')->name('berita.')->group(function () {
         Route::get('/', 'Admin\PostController@newsIndex')->name('index');
         Route::get('/create', 'Admin\PostController@createNews')->name('create');
@@ -38,6 +50,7 @@ Route::prefix('admin')->middleware(['auth', 'admin'])->name('admin.')->group(fun
     Route::resource('posts', 'Admin\PostController')->except(['show']);
     Route::post('ckeditor/upload', 'Admin\CkeditorController@upload')->name('ckeditor.upload');
     Route::delete('posts/photo/{id}', 'Admin\PostController@destroyPhoto')->name('posts.photo.destroy');
+    });
 
     // Admin-only routes
     Route::middleware('admin.only')->group(function () {
@@ -71,17 +84,11 @@ Route::prefix('admin')->middleware(['auth', 'admin'])->name('admin.')->group(fun
         Route::resource('floating-icons', 'Admin\FloatingIconController')->except(['show']);
         Route::resource('footer-links', 'Admin\FooterLinkController')->except(['show']);
         Route::resource('agendas', 'Admin\AgendaController')->except(['show']);
-        Route::resource('articles', 'Admin\ArticleController')->except(['show']);
         Route::resource('integrity-zones', 'Admin\IntegrityZoneController')->except(['show']);
-        Route::resource('service-requests', 'Admin\ServiceRequestController')->only(['index', 'show', 'update']);
-        Route::get('service-requests/{service_request}/attachment', 'Admin\ServiceRequestController@download')->name('service-requests.download');
-        Route::resource('users', 'Admin\UserController')->except(['show']);
         Route::resource('sliders', 'Admin\SliderController')->except(['show']);
         Route::resource('surveys', 'Admin\SurveyController')->except(['show']);
         Route::resource('quicklinks', 'Admin\QuickLinkController')->except(['show']);
         Route::resource('galleries', 'Admin\GalleryController')->except(['show']);
-        Route::get('settings', 'Admin\SettingController@index')->name('settings.index');
-        Route::post('settings', 'Admin\SettingController@update')->name('settings.update');
     });
 });
 
@@ -112,6 +119,7 @@ Route::get('/layanan-publik', 'PublicController@serviceRequestForm')->name('serv
 Route::post('/layanan-publik', 'PublicController@submitServiceRequest')->middleware('throttle:10,1')->name('service-request.submit');
 Route::get('/foto-video', 'PublicController@galleries')->name('gallery.index');
 Route::get('/artikel/{article}', 'PublicController@articleDetail')->name('article.detail');
+Route::get('/artikel/{article}/pdf', 'PublicController@articlePdf')->name('article.pdf');
 Route::get('/berita/{slug}', 'PublicController@postDetail')->name('post.detail');
 Route::get('/pengumuman/{slug}', 'PublicController@postDetail')->name('pengumuman.detail');
 Route::get('/halaman/{slug}', 'PublicController@page')->name('page.show');

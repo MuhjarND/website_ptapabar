@@ -22,9 +22,19 @@ body:not(.home-pa-layout) .header-utility-link small { display: block; }
 .site-nav-group[open] > summary { background: rgba(255,255,255,.12); }
 .site-nav-group[open] > .dropdown-menu, .site-nav-group[open] > .search-dropdown { display: block; }
 .site-nav-group > .dropdown-menu { max-height: 65vh; width: min(320px, 85vw); overflow: auto; }
-.site-nav-subgroup > summary { padding: 10px 20px; font-size: 13px; color: var(--text); font-weight: 600; }
-.site-nav-subgroup > summary::before { content: '+'; margin-right: 8px; }
-.site-nav-subgroup[open] > summary::before { content: '-'; }
+.site-nav-subgroup > summary { display: flex; align-items: center; gap: 8px; padding: 10px 20px; font-size: 13px; color: var(--text); font-weight: 600; }
+.site-nav-subgroup > summary::after {
+    content: '';
+    flex: 0 0 7px;
+    height: 7px;
+    margin-inline-start: auto;
+    border: solid var(--green);
+    border-width: 0 2px 2px 0;
+    transform: rotate(45deg);
+}
+.site-nav-subgroup[open] > summary::after { transform: rotate(225deg); }
+.footer-map-slot [hidden] { display: none !important; }
+.footer-map-slot button { cursor: pointer; font: inherit; }
 .site-nav-children { padding-left: 12px; background: var(--bg); }
 .navbar .nav-list > li > a[aria-current],
 .navbar .site-nav-group.is-current > summary {

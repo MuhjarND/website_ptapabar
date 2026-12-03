@@ -21,7 +21,7 @@
                 >
                     <div class="card-img">
                         @if($imageUrl = \App\Support\HomeImage::url($post->image, 640, $post->image_url))
-                            @php($mobileImageUrl = \App\Support\HomeImage::wordpressPreview($imageUrl, 480))
+                            @php($mobileImageUrl = $post->image ? \App\Support\HomeImage::url($post->image, 320) : \App\Support\HomeImage::wordpressPreview($imageUrl, 320))
                             <picture>
                                 @if($mobileImageUrl)
                                     <source media="(max-width: 768px)" srcset="{{ $mobileImageUrl }}">

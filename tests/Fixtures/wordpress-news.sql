@@ -1,11 +1,11 @@
 -- Synthetic phpMyAdmin-style data. The importer must not execute SQL.
 DROP TABLE posts;
 INSERT INTO `wp_terms` (`term_id`, `slug`) VALUES
-(7, 'berita'), (8, 'artikel'), (9, 'pengumuman'), (20, 'rapat');
+(7, 'berita'), (8, 'artikel'), (9, 'pengumuman'), (20, 'rapat'), (21, 'agenda-pimpinan');
 INSERT INTO `wp_term_taxonomy` (`term_taxonomy_id`, `term_id`, `taxonomy`, `parent`) VALUES
-(17, 7, 'category', 0), (18, 8, 'category', 0), (19, 9, 'category', 0), (30, 20, 'category', 7);
+(17, 7, 'category', 0), (18, 8, 'category', 0), (19, 9, 'category', 0), (30, 20, 'category', 7), (31, 21, 'category', 0);
 INSERT INTO `wp_term_relationships` (`object_id`, `term_taxonomy_id`) VALUES
-(100, 17), (101, 30), (102, 17), (103, 17), (104, 19), (105, 17), (105, 18), (106, 17);
+(100, 17), (101, 30), (102, 17), (103, 17), (104, 19), (105, 17), (105, 18), (106, 17), (107, 30), (107, 31);
 INSERT INTO `wp_postmeta` (`post_id`, `meta_key`, `meta_value`) VALUES
 (100, '_thumbnail_id', '900'), (900, '_wp_attached_file', '2024/01/Gambar Lama.jpg'),
 (901, '_wp_attached_file', '2024/01/rapat.jpg'), (902, '_wp_attached_file', '2024/01/galeri.jpg'),
@@ -19,6 +19,7 @@ INSERT INTO `wp_posts` (`ID`, `post_status`, `post_type`, `post_password`, `post
 (104, 'publish', 'post', '', 'Pengumuman', 'Isi pengumuman.', '2024-01-10 09:00:00', 'pengumuman', '', 0),
 (105, 'publish', 'post', '', 'Artikel Ganda', '<p>Isi artikel.</p><a href="/wp-content/uploads/2024/01/artikel.pdf">Buka artikel PDF</a>', '2024-01-10 09:00:00', 'artikel', '', 0),
 (106, 'publish', 'page', '', 'Halaman', 'Isi halaman.', '2024-01-10 09:00:00', 'halaman', '', 0),
+(107, 'publish', 'post', '', 'Kegiatan Pimpinan', '<p>Agenda yang sudah terbit.</p>', '2024-01-12 09:00:00', 'kegiatan-pimpinan', '', 0),
 (901, 'inherit', 'attachment', '', 'Rapat', '', '2024-01-10 09:01:00', 'foto-rapat', 'Foto rapat', 100),
 (902, 'inherit', 'attachment', '', 'Galeri', '', '2024-01-10 09:01:00', 'foto-galeri', 'Foto galeri', 0),
 (903, 'inherit', 'attachment', '', 'Referensi', '', '2024-01-10 09:01:00', 'referensi', 'Referensi rapat', 100),

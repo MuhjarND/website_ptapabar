@@ -14,7 +14,7 @@
     RewriteRule ^assets/(?:css|js)/public-[a-z-]+\.(?:css|js)$ - [E=pta_versioned_asset:1]
 
     RewriteCond %{REQUEST_FILENAME} -f
-    RewriteRule ^(?:logo-pta-160\.webp|assets/fonts/plus-jakarta-sans-v12-[a-z-]+\.woff2|assets/vendor/fontawesome-6\.4\.0/(?:css/all\.min\.css|webfonts/fa-[a-z0-9-]+\.woff2))$ - [E=pta_versioned_asset:1]
+    RewriteRule ^(?:logo-pta-(?:96|160)\.webp|assets/fonts/(?:plus-jakarta-sans-v12-[a-z-]+|pta-(?:solid|regular|brands)-v1)\.woff2|assets/vendor/fontawesome-6\.4\.0/(?:css/all\.min\.css|webfonts/fa-[a-z0-9-]+\.woff2))$ - [E=pta_versioned_asset:1]
 
     # Handle Authorization Header
     RewriteCond %{HTTP:Authorization} .

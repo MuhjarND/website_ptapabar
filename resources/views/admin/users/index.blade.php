@@ -13,6 +13,7 @@
                     <th>Nama</th>
                     <th>Email</th>
                     <th>Role</th>
+                    <th>MFA</th>
                     <th>Post</th>
                     <th>Dibuat</th>
                     <th>Aksi</th>
@@ -24,10 +25,11 @@
                         <td>{{ $user->name }}</td>
                         <td class="text-muted">{{ $user->email }}</td>
                         <td>
-                            <span class="badge {{ $user->role === \App\User::ROLE_ADMIN ? 'badge-warning' : 'badge-info' }}">
+                            <span class="badge {{ $user->isAdmin() ? 'badge-warning' : 'badge-info' }}">
                                 {{ $user->role_label }}
                             </span>
                         </td>
+                        <td>{{ $user->adminMfaVersion() ? 'Aktif' : 'Belum aktif' }}</td>
                         <td>{{ $user->posts_count }}</td>
                         <td class="text-muted">{{ $user->created_at->format('d M Y') }}</td>
                         <td>
@@ -44,7 +46,7 @@
                         </td>
                     </tr>
                 @empty
-                    <tr><td colspan="6" style="text-align:center;color:#999;padding:32px;">Belum ada user.</td></tr>
+                    <tr><td colspan="7" style="text-align:center;color:#999;padding:32px;">Belum ada user.</td></tr>
                 @endforelse
             </tbody>
         </table>

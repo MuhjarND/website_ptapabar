@@ -21,6 +21,7 @@ use App\TransparencyDocument;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 use Illuminate\Support\Str;
 use Throwable;
@@ -347,6 +348,13 @@ class PublicController extends Controller
         })->values();
 
         return view('public.post-detail', compact('post', 'related', 'imageFiles', 'pdfFiles', 'lightboxPhotos'));
+    }
+
+    public function articlePdf(Article $article)
+    {
+        abort_unless($article->is_active && $article->pdfDisk() === 'local' && Storage::disk('local')->exists($article->pdf_file), 404);
+
+        return Storage::disk('local')->download($article->pdf_file, null, ['Content-Type' => 'application/pdf']);
     }
 
     public function articleDetail(Article $article)

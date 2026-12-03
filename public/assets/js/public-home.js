@@ -462,6 +462,14 @@
         var canHover = window.matchMedia('(hover: hover)');
         var animations = [];
         var timer;
+        var inView = !('IntersectionObserver' in window);
+        if (!inView) {
+            new IntersectionObserver(function (entries) { inView = entries[0].isIntersecting; }).observe(root);
+        }
+        var inView = false;
+        if ('IntersectionObserver' in window) {
+            new IntersectionObserver(function (entries) { inView = entries[0].isIntersecting; }).observe(root);
+        }
 
         function show(index) {
             var next = (index + slides.length) % slides.length;
@@ -471,10 +479,11 @@
 
             var option = options[next].getBoundingClientRect();
             var visible = rail.getBoundingClientRect();
-            rail.scrollBy({
-                left: option.left - visible.left + (option.width - visible.width) / 2,
-                behavior: !reducedMotion.matches && index < slides.length ? 'smooth' : 'auto'
-            });
+            var distance = option.top < visible.top ? option.top - visible.top - 4
+                : Math.max(0, option.bottom - visible.bottom + 4);
+            if (distance) {
+                rail.scrollBy({ top: distance, behavior: reducedMotion.matches ? 'auto' : 'smooth' });
+            }
 
             var previous = slides[active];
             var incoming = slides[next];
@@ -518,8 +527,7 @@
                     return;
                 }
 
-                var bounds = root.getBoundingClientRect();
-                if (bounds.bottom > 0 && bounds.top < window.innerHeight) {
+                if (inView) {
                     show(active + 1);
                 }
             }, Number(root.dataset.showcaseDelay));
@@ -587,7 +595,23 @@
     document.addEventListener('DOMContentLoaded', function () {
         var homePopup = document.getElementById('homeImagePopup');
         if (homePopup && typeof homePopup.showModal === 'function') {
-            homePopup.showModal();
+            function openHomePopup() {
+                var poster = homePopup.querySelector('img');
+                if (!poster.hasAttribute('src')) {
+                    var mobile = poster.previousElementSibling;
+                    mobile.srcset = mobile.dataset.srcset;
+                    poster.src = poster.dataset.src;
+                }
+                if (!homePopup.open) homePopup.showModal();
+            }
+
+            document.querySelector('[data-home-popup-open]')?.addEventListener('click', function (event) {
+                event.preventDefault();
+                openHomePopup();
+            });
+            if (window.matchMedia('(min-width: 769px)').matches) {
+                requestAnimationFrame(function () { requestAnimationFrame(openHomePopup); });
+            }
         }
 
         refreshSliderElements();

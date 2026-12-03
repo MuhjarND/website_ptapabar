@@ -33,7 +33,9 @@
     <div class="container">
         <div class="header-main">
             <a href="{{ route('home') }}" class="header-identity" aria-label="Beranda {{ $publicSiteSettings['site_name'] }}">
-                <div class="header-logo"><img src="{{ asset('logo-pta-160.webp') }}" width="160" height="199" alt="Logo PTA Papua Barat"></div>
+                <div class="header-logo"><img src="{{ asset('logo-pta-160.webp') }}"
+                    srcset="{{ asset('logo-pta-96.webp') }} 96w, {{ asset('logo-pta-160.webp') }} 160w"
+                    sizes="(max-width: 768px) 44px, 68px" width="160" height="199" alt="Logo PTA Papua Barat"></div>
                 <div class="header-text">
                     <h1>Mahkamah Agung Republik Indonesia</h1>
                     <h2>{{ $publicSiteSettings['site_name'] }}</h2>

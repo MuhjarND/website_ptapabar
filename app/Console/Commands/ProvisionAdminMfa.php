@@ -13,14 +13,14 @@ class ProvisionAdminMfa extends Command
 
     public function handle(Google2FA $authenticator): int
     {
-        $user = User::where('email', $this->argument('email'))->where('role', User::ROLE_ADMIN)->first();
-        if (!$user || ($user->adminMfaVersion() && !$this->option('reset'))) {
-            $this->error('Akun bukan admin atau sudah terdaftar. Gunakan --reset hanya untuk mengganti kunci.');
+        $user = User::where('email', $this->argument('email'))->first();
+        if (!$user?->canAccessAdminPanel() || ($user->adminMfaVersion() && !$this->option('reset'))) {
+            $this->error('Akun tidak punya akses panel atau sudah terdaftar. Gunakan --reset hanya untuk mengganti kunci.');
             return self::FAILURE;
         }
 
         $secret = $authenticator->generateSecretKey();
-        $user->forceFill(['admin_mfa_secret' => $secret, 'admin_mfa_step' => null])->save();
+        $user->forceFill(['admin_mfa_secret' => $secret, 'admin_mfa_step' => null, 'admin_mfa_recovery_codes' => null])->save();
         $this->info('Masukkan kunci ke akun berbasis waktu di autentikator (6 digit, 30 detik).');
         $this->line($secret);
         $this->warn('Kunci hanya ditampilkan sekarang. Jangan masukkan ke log, tiket, atau chat.');

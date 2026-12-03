@@ -6,13 +6,11 @@
                 @php($mapQuery = rawurlencode($publicSiteSettings['address'] ?: $publicSiteSettings['site_name']))
                 <h4>{{ $publicSiteSettings['site_name'] }}</h4>
                 <p>{{ $publicSiteSettings['address'] }}</p>
-                <iframe
-                    class="footer-map"
-                    src="https://www.google.com/maps?q={{ $mapQuery }}&amp;output=embed"
-                    title="Peta lokasi kantor PTA Papua Barat"
-                    loading="lazy"
-                    allowfullscreen
-                ></iframe>
+                <div class="footer-map-slot" data-map-slot>
+                    <button type="button" class="footer-location-link" aria-controls="footer-map-frame" data-map-open hidden>Tampilkan peta</button>
+                    <iframe id="footer-map-frame" class="footer-map" data-map-src="https://www.google.com/maps?q={{ $mapQuery }}&amp;output=embed"
+                        title="Peta lokasi kantor PTA Papua Barat" loading="lazy" allowfullscreen hidden></iframe>
+                </div>
                 <a class="footer-location-link" href="https://www.google.com/maps/search/?api=1&amp;query={{ $mapQuery }}" target="_blank" rel="noopener noreferrer">
                     <i class="fas fa-map-marker-alt" aria-hidden="true"></i> Buka Lokasi di Google Maps
                 </a>

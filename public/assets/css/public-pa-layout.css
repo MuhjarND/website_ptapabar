@@ -1,3 +1,22 @@
+/* Local subsets of the bundled Font Awesome fonts; custom icons fall back to the full font. */
+@font-face { font-family: 'PTA Solid'; src: url(../fonts/pta-solid-v1.woff2) format('woff2'); font-weight: 900; font-display: swap; }
+@font-face { font-family: 'PTA Regular'; src: url(../fonts/pta-regular-v1.woff2) format('woff2'); font-weight: 400; font-display: swap; }
+@font-face { font-family: 'PTA Brands'; src: url(../fonts/pta-brands-v1.woff2) format('woff2'); font-weight: 400; font-display: swap; }
+.home-pa-layout :is(.fas, .fa-solid) { font-family: 'PTA Solid', 'Font Awesome 6 Free'; }
+.home-pa-layout :is(.far, .fa-regular) { font-family: 'PTA Regular', 'Font Awesome 6 Free'; }
+.home-pa-layout :is(.fab, .fa-brands) { font-family: 'PTA Brands', 'Font Awesome 6 Brands'; }
+.home-pa-layout .fraud-alert-ticker-track span::before {
+    content: '!';
+    display: inline-grid;
+    width: 1.15em;
+    height: 1.15em;
+    place-items: center;
+    border: 1px solid currentColor;
+    border-radius: 50%;
+    font-family: inherit;
+    line-height: 1;
+}
+
 /* PA Lahat-inspired public layout. Scoped to the homepage to preserve archive pages. */
 .home-pa-layout {
     --pa-green: #005b3c;
@@ -684,7 +703,54 @@
     padding-top: 24px;
 }
 
+.home-popup-notice { display: none; }
+
+@media (max-width: 768px) {
+    .home-pa-layout .home-popup-notice { display: block; padding-block: 8px; }
+    .home-popup-notice a {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 6px;
+        min-height: 44px;
+        padding: 7px 10px;
+        border: 1px solid var(--pa-line);
+        border-radius: 8px;
+        background: var(--pa-green-soft);
+        color: var(--pa-green-deep);
+        font-size: .8rem;
+        font-weight: 700;
+    }
+    .home-popup-notice span { margin-inline-start: auto; white-space: nowrap; }
+}
+
+.home-pa-layout .home-showcase .section-header {
+    border-bottom: 1px solid var(--pa-card-border);
+}
+
+.home-pa-layout .section.home-publication-panel.home-media-panel {
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+}
+
+.home-pa-layout .home-showcase .home-media-panel .section-header { border-bottom: 0; }
+
+.home-showcase-carousel {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+    align-items: start;
+}
+
+.home-showcase-carousel:has(.home-showcase-titles:not([hidden])) {
+    grid-template-columns: minmax(0, 1fr) clamp(88px, 29%, 172px);
+}
+
 .home-showcase-stage {
+    grid-column: 1;
+    grid-row: 1;
+    min-width: 0;
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     overflow: hidden;
@@ -703,6 +769,11 @@
 }
 
 .home-showcase-frame[data-showcase-video] { background: #092b21; }
+.home-media-panel .home-showcase-frame {
+    border: 0;
+    border-radius: clamp(10px, 1.3vw, 18px);
+    background: transparent;
+}
 .home-showcase-frame:focus-visible { outline-offset: -5px; }
 
 .home-showcase-frame img {
@@ -745,19 +816,24 @@
 }
 
 .home-showcase-titles {
+    grid-column: 2;
+    grid-row: 1;
     display: flex;
+    flex-direction: column;
     max-width: 100%;
-    gap: 12px;
-    margin-bottom: 8px;
-    padding: 4px 4px 8px;
-    overflow-x: auto;
+    max-height: clamp(180px, 28vw, 300px);
+    gap: 6px;
+    padding: 4px;
+    overflow-y: auto;
     scrollbar-width: thin;
 }
 
+.home-showcase-titles[hidden] { display: none; }
+
 .home-showcase-titles button {
-    flex: 0 0 clamp(35%, 210px, 75%);
-    min-height: 50px;
-    padding: 8px 11px;
+    flex: 0 0 auto;
+    min-height: 44px;
+    padding: 6px 8px;
     text-align: start;
     overflow-wrap: anywhere;
 }
@@ -769,7 +845,6 @@
     overflow: hidden;
 }
 
-.home-showcase-titles:has(> :nth-child(2):last-child) button { flex-basis: clamp(55%, 210px, 75%); }
 .home-showcase-titles button:hover { background: var(--pa-green-soft); }
 .home-showcase-titles button[aria-pressed="true"] {
     border-color: var(--pa-green);

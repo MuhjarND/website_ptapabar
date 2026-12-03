@@ -104,7 +104,8 @@ class CourtReadinessTest extends TestCase
         Storage::disk('public')->assertMissing($request->attachment);
         $link = route('admin.service-requests.download', $request);
         $this->get($link)->assertRedirect(route('login'));
-        $this->actingAs($this->user(User::ROLE_ADMIN))->get($link)->assertOk();
+        $this->actingAs($this->user(User::ROLE_ADMIN))->get($link)->assertForbidden();
+        $this->actingAs($this->user(User::ROLE_PPID))->get($link)->assertOk();
     }
 
     public function test_survey_report_requires_a_period_and_https_link()

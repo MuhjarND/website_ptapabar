@@ -141,7 +141,7 @@ final class WordPressContent
         return [$files, array_unique($ids)];
     }
 
-    public static function clean(string $html): array
+    public static function clean(string $html, array $pageLinks = []): array
     {
         $html = preg_replace('/\[\/?caption(?:\s[^\]]*)?\]/i', '', $html);
         if (strpos($html, '<') === false) {
@@ -157,7 +157,7 @@ final class WordPressContent
         $firstPdf = null;
         $body = $in->getElementsByTagName('body')->item(0);
         if ($body) {
-            self::copyChildren($body, $root, $out, $firstImage, $firstPdf);
+            self::copyChildren($body, $root, $out, $firstImage, $firstPdf, $pageLinks);
         }
 
         $cleaned = '';
@@ -168,7 +168,7 @@ final class WordPressContent
         return [trim($cleaned), $firstImage, $firstPdf];
     }
 
-    private static function copyChildren(DOMNode $source, DOMNode $parent, DOMDocument $out, ?string &$firstImage, ?string &$firstPdf): void
+    private static function copyChildren(DOMNode $source, DOMNode $parent, DOMDocument $out, ?string &$firstImage, ?string &$firstPdf, array $pageLinks): void
     {
         foreach ($source->childNodes as $node) {
             if ($node->nodeType === XML_TEXT_NODE) {
@@ -187,10 +187,26 @@ final class WordPressContent
                     $parts = parse_url($url);
                     $path = $parts['path'] ?? '';
                     $host = strtolower($parts['host'] ?? '');
+                    $query = [];
+                    if ($pageLinks && in_array($host, ['drive.google.com', 'docs.google.com'], true)) {
+                        parse_str($parts['query'] ?? '', $query);
+                    }
+                    if ($host === 'docs.google.com' && $path === '/viewer' && is_string($query['url'] ?? null)
+                        && ($pdf = self::mediaPath($query['url'], 'pdf'))) {
+                        $url = self::mediaBase() . $pdf;
+                        $path = $pdf;
+                    }
+                    $driveFolder = $host === 'drive.google.com' && $path === '/embeddedfolderview' && is_string($query['id'] ?? null)
+                        && preg_match('/^[A-Za-z0-9_-]+$/D', $query['id']);
+                    if ($driveFolder) {
+                        $url = 'https://drive.google.com/drive/folders/' . $query['id'];
+                    }
                     $isPdf = preg_match('/\.pdf$/iD', $path);
-                    if ($isPdf || ($host === 'drive.google.com' && str_starts_with($path, '/file/d/'))
+                    $isJdih = $pageLinks && $host === 'jdih.mahkamahagung.go.id';
+                    if ($isPdf || $driveFolder || $isJdih
+                        || ($host === 'drive.google.com' && str_starts_with($path, '/file/d/'))
                         || ($host === 'docs.google.com' && preg_match('~^/(document|spreadsheets|presentation)/d/~', $path))) {
-                        $link = $out->createElement('a', 'Buka dokumen');
+                        $link = $out->createElement('a', $driveFolder ? 'Buka folder dokumen' : ($isJdih ? 'Buka JDIH Mahkamah Agung' : 'Buka dokumen'));
                         $link->setAttribute('href', $url);
                         $link->setAttribute('rel', 'noopener noreferrer');
                         $parent->appendChild($link);
@@ -205,7 +221,7 @@ final class WordPressContent
                 continue;
             }
             if (!in_array($tag, self::SAFE_TAGS, true)) {
-                self::copyChildren($node, $parent, $out, $firstImage, $firstPdf);
+                self::copyChildren($node, $parent, $out, $firstImage, $firstPdf, $pageLinks);
                 continue;
             }
             $new = $out->createElement($tag);
@@ -223,7 +239,7 @@ final class WordPressContent
                 $mediaPath = self::mediaPath($raw, 'pdf|docx?|xlsx?|pptx?|zip|jpe?g|png|gif|webp|avif');
                 $href = $mediaPath ? self::mediaBase() . $mediaPath : self::link($raw);
                 if ($href) {
-                    $new->setAttribute('href', $href);
+                    $new->setAttribute('href', $mediaPath || !$pageLinks ? $href : self::pageHref($href, $pageLinks));
                     $new->setAttribute('rel', 'noopener noreferrer');
                     if (str_starts_with($href, 'https://') && preg_match('/\.pdf$/iD', (string) parse_url($href, PHP_URL_PATH))) {
                         $firstPdf ??= $href;
@@ -237,8 +253,25 @@ final class WordPressContent
                 }
             }
             $parent->appendChild($new);
-            self::copyChildren($node, $new, $out, $firstImage, $firstPdf);
+            self::copyChildren($node, $new, $out, $firstImage, $firstPdf, $pageLinks);
         }
+    }
+
+    private static function pageHref(string $href, array $pageLinks): string
+    {
+        if (!str_starts_with($href, self::ORIGIN . '/')) {
+            return $href;
+        }
+
+        $parts = parse_url($href);
+        if (isset($parts['query'])) {
+            return $href;
+        }
+
+        $slug = rawurldecode(basename(rtrim($parts['path'] ?? '', '/')));
+        return isset($pageLinks[$slug]) && !str_contains($slug, '.')
+            ? route('page.show', $pageLinks[$slug], false) . (isset($parts['fragment']) ? '#' . $parts['fragment'] : '')
+            : $href;
     }
 
     private static function link(string $value): ?string

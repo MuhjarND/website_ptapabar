@@ -5,7 +5,35 @@ document.addEventListener('DOMContentLoaded', function () {
         else el.classList.add('visible');
     });
     initTextToSpeech();
+    initFooterMap();
 });
+
+function initFooterMap() {
+    var slot = document.querySelector('[data-map-slot]');
+    if (!slot) return;
+    var frame = slot.querySelector('iframe');
+    var button = slot.querySelector('[data-map-open]');
+
+    function loadMap(interactive) {
+        frame.hidden = false;
+        frame.src = frame.dataset.mapSrc;
+        button.hidden = true;
+        if (interactive) frame.focus();
+    }
+
+    button.addEventListener('click', function () { loadMap(true); }, { once: true });
+    if (window.matchMedia('(max-width: 768px)').matches) {
+        button.hidden = false;
+    } else if ('IntersectionObserver' in window) {
+        new IntersectionObserver(function (entries, observer) {
+            if (!entries[0].isIntersecting) return;
+            observer.disconnect();
+            loadMap(false);
+        }).observe(slot);
+    } else {
+        loadMap(false);
+    }
+}
 
 function createObserver() {
     return new IntersectionObserver(function (entries, observer) {

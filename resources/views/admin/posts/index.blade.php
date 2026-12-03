@@ -130,7 +130,9 @@
                     <td>
                         <div class="d-flex gap-2">
                             <a href="{{ $post->category == 'berita' ? route('post.detail', $post->slug) : route('pengumuman.detail', $post->slug) }}" target="_blank" class="btn btn-sm" style="background:#17a2b8;color:#fff;" title="Preview"><i class="fas fa-eye"></i></a>
-                            <a href="{{ $post->category == 'berita' ? route('admin.berita.edit', $post) : route('admin.pengumuman.edit', $post) }}" class="btn btn-primary btn-sm" title="Edit"><i class="fas fa-edit"></i></a>
+                            @if($post->canBeManagedBy(auth()->user()))
+                                <a href="{{ $post->category == 'berita' ? route('admin.berita.edit', $post) : route('admin.pengumuman.edit', $post) }}" class="btn btn-primary btn-sm" title="Edit"><i class="fas fa-edit"></i></a>
+                            @endif
                             @if(auth()->user()->isAdmin())
                             <form method="POST" action="{{ $post->category == 'berita' ? route('admin.berita.destroy', $post) : route('admin.pengumuman.destroy', $post) }}" onsubmit="return confirm('Hapus {{ $itemLabel }} ini?')">
                                 @csrf @method('DELETE')

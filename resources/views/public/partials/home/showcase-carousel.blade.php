@@ -18,7 +18,10 @@
                 <a class="home-showcase-frame" href="{{ $videoId ? 'https://www.youtube.com/watch?v=' . $videoId : $item->thumbnail }}"
                     @if($videoId) data-showcase-video="{{ $videoId }}" @else data-showcase-poster @endif
                     aria-label="{{ $videoId ? 'Putar video: ' : 'Lihat gambar: ' }}{{ $item->title }}">
-                    <img src="{{ \App\Support\HomeImage::url($videoId ? null : $item->file, 960, $item->thumbnail) }}" alt="{{ $item->title }}" loading="lazy" decoding="async">
+                    <picture>
+                        <source media="(max-width: 768px)" srcset="{{ $videoId ? 'https://img.youtube.com/vi/' . $videoId . '/mqdefault.jpg' : \App\Support\HomeImage::url($item->file, 480, $item->thumbnail) }}">
+                        <img src="{{ \App\Support\HomeImage::url($videoId ? null : $item->file, 960, $item->thumbnail) }}" alt="{{ $item->title }}" loading="lazy" decoding="async">
+                    </picture>
                     @if($videoId)
                         <span class="home-showcase-play" aria-hidden="true"><i class="fas fa-play"></i></span>
                     @endif

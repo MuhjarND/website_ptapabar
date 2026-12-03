@@ -11,7 +11,7 @@ class PublicReadingLayoutTest extends TestCase
 {
     use MigratesTestDatabase;
 
-    public function test_public_pages_use_the_reading_layout_but_home_and_news_scroll_normally(): void
+    public function test_public_pages_use_sticky_navigation_with_the_regular_footer_but_home_and_news_are_unchanged(): void
     {
         $page = Page::create([
             'title' => 'Panduan Layanan', 'slug' => 'panduan-layanan',
@@ -23,20 +23,19 @@ class PublicReadingLayoutTest extends TestCase
         ]);
 
         $this->get(route('page.show', $page->slug))->assertOk()
-            ->assertSee('public-scroll-shell', false)
+            ->assertSee('data-sticky-header', false)
             ->assertSee('href="#page-reading-pane"', false)
-            ->assertSee('id="page-reading-pane" role="region" aria-labelledby="page-reading-title" tabindex="0"', false)
+            ->assertSee('id="page-reading-pane" role="region" aria-labelledby="page-reading-title" tabindex="-1"', false)
             ->assertSee('data-page-sidebar', false)
-            ->assertSee('class="footer-disclosure"', false);
+            ->assertSee('class="footer-bottom"', false);
 
         $this->get(route('service-request.form'))->assertOk()
-            ->assertSee('public-scroll-shell', false)
+            ->assertSee('data-sticky-header', false)
             ->assertDontSee('data-page-sidebar', false);
 
         foreach ([route('home'), route('berita.index'), route('post.detail', $post->slug)] as $url) {
             $this->get($url)->assertOk()
-                ->assertDontSee('public-scroll-shell', false)
-                ->assertDontSee('class="footer-disclosure"', false)
+                ->assertDontSee('data-sticky-header', false)
                 ->assertSee('class="footer-bottom"', false);
         }
     }

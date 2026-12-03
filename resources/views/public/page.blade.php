@@ -33,7 +33,7 @@
             </details>
         </aside>
 
-        <div class="page-content" id="page-reading-pane" role="region" aria-labelledby="page-reading-title" tabindex="0">
+        <div class="page-content" id="page-reading-pane" role="region" aria-labelledby="page-reading-title" tabindex="-1">
             <div class="breadcrumb">
                 <a href="{{ route('home') }}">Beranda</a>
                 @foreach($breadcrumbs as $bc)

@@ -8,6 +8,13 @@
     var contrast = document.querySelector('[data-contrast]');
     var textSize = document.getElementById('accessibility-text-size');
     var sidebar = document.querySelector('[data-page-sidebar]');
+    var stickyHeader = document.querySelector('[data-sticky-header]');
+
+    if (stickyHeader && 'ResizeObserver' in window) {
+        new ResizeObserver(function () {
+            document.body.style.setProperty('--public-header-height', stickyHeader.offsetHeight + 'px');
+        }).observe(stickyHeader);
+    }
 
     if (sidebar) {
         var desktop = window.matchMedia('(min-width: 993px)');

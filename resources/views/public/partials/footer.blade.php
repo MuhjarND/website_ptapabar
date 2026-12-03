@@ -1,13 +1,6 @@
 <!-- Footer -->
 <footer class="footer">
     <div class="container">
-        @if($scrollContent)
-            <details class="footer-disclosure">
-                <summary>
-                    <span>&copy; {{ date('Y') }} PTA Papua Barat</span>
-                    <strong>Informasi Situs</strong>
-                </summary>
-        @endif
         <div class="footer-grid">
             <div class="footer-profile-panel">
                 @php($mapQuery = rawurlencode($publicSiteSettings['address'] ?: $publicSiteSettings['site_name']))
@@ -102,12 +95,8 @@
             </div>
         </div>
 
-        @if($scrollContent)
-            </details>
-        @else
-            <div class="footer-bottom">
-                &copy; {{ date('Y') }} Pengadilan Tinggi Agama Papua Barat. Hak Cipta Dilindungi.
-            </div>
-        @endif
+        <div class="footer-bottom">
+            &copy; {{ date('Y') }} Pengadilan Tinggi Agama Papua Barat. Hak Cipta Dilindungi.
+        </div>
     </div>
 </footer>

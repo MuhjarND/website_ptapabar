@@ -1,5 +1,5 @@
 @php
-    $scrollContent = !request()->routeIs('home', 'berita.index', 'post.detail', 'agenda.wordpress.show');
+    $stickyHeader = !request()->routeIs('home', 'berita.index', 'post.detail', 'agenda.wordpress.show');
     $hasPageSidebar = View::hasSection('page-sidebar');
 @endphp
 <!DOCTYPE html>
@@ -19,18 +19,24 @@
         @stack('styles')
         <link href="{{ asset('assets/css/public-usability.css') }}?v={{ filemtime(public_path('assets/css/public-usability.css')) }}" rel="stylesheet">
     @endif
-    @if($scrollContent)
+    @if($stickyHeader)
         <link href="{{ asset('assets/css/public-reading-layout.css') }}?v={{ filemtime(public_path('assets/css/public-reading-layout.css')) }}" rel="stylesheet">
     @endif
     @php($iconStyles = asset('assets/vendor/fontawesome-6.4.0/css/all.min.css'))
     <link href="{{ $iconStyles }}" rel="stylesheet" media="print" onload="this.media='all'">
     <noscript><link href="{{ $iconStyles }}" rel="stylesheet"></noscript>
 </head>
-<body class="@yield('body-class'){{ $scrollContent ? ' public-scroll-shell' : '' }}">
+<body class="@yield('body-class'){{ $stickyHeader ? ' public-sticky-layout' : '' }}">
     <a class="skip-link" href="{{ $hasPageSidebar ? '#page-reading-pane' : '#main-content' }}">Lewati ke konten utama</a>
-    @include('public.partials.site-chrome')
+    @if($stickyHeader)
+        <div class="public-sticky-header" data-sticky-header>
+            @include('public.partials.site-chrome')
+        </div>
+    @else
+        @include('public.partials.site-chrome')
+    @endif
 
-    <main id="main-content" @class(['main-with-sidebar' => $hasPageSidebar]) tabindex="{{ $scrollContent && !$hasPageSidebar ? 0 : -1 }}">
+    <main id="main-content" @class(['main-with-sidebar' => $hasPageSidebar]) tabindex="-1">
         @yield('content')
     </main>
 

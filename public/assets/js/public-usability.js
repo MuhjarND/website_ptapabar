@@ -7,6 +7,13 @@
     var close = document.getElementById('tts-close');
     var contrast = document.querySelector('[data-contrast]');
     var textSize = document.getElementById('accessibility-text-size');
+    var sidebar = document.querySelector('[data-page-sidebar]');
+
+    if (sidebar) {
+        var desktop = window.matchMedia('(min-width: 993px)');
+        sidebar.open = desktop.matches;
+        desktop.addEventListener('change', function (event) { sidebar.open = event.matches; });
+    }
 
     function closeGroups(except) {
         groups.forEach(function (group) {

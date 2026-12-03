@@ -1950,14 +1950,6 @@
     border-bottom: 1px solid var(--pa-card-border);
 }
 
-.home-pa-layout .section.home-publication-panel.home-media-panel {
-    border: 0;
-    background: transparent;
-    box-shadow: none;
-}
-
-.home-pa-layout .home-showcase .home-media-panel .section-header { border-bottom: 0; }
-
 .home-showcase-carousel {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
@@ -1985,17 +1977,8 @@
     display: block;
     height: clamp(180px, 28vw, 300px);
     overflow: hidden;
-    border: 1px solid var(--pa-card-border);
-    border-radius: 14px;
-    background: var(--pa-green-soft);
 }
 
-.home-showcase-frame[data-showcase-video] { background: #092b21; }
-.home-media-panel .home-showcase-frame {
-    border: 0;
-    border-radius: clamp(10px, 1.3vw, 18px);
-    background: transparent;
-}
 .home-showcase-frame:focus-visible { outline-offset: -5px; }
 
 .home-showcase-frame img {

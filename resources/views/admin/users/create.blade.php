@@ -1,8 +1,8 @@
 @extends('layouts.admin')
-@section('title', 'Tambah User')
+@section('title', 'Tambah Pengguna')
 @section('content')
 <div class="card">
-    <div class="card-header"><h2>Tambah User</h2></div>
+    <div class="card-header"><h2>Tambah Pengguna</h2></div>
     <div class="card-body">
         <form method="POST" action="{{ route('admin.users.store') }}">
             @csrf

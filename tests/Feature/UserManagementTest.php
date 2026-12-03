@@ -11,6 +11,24 @@ class UserManagementTest extends TestCase
 {
     use MigratesTestDatabase;
 
+    public function test_super_admin_can_open_user_management_from_master_data(): void
+    {
+        $superAdmin = $this->makeAdmin();
+        $editor = User::factory()->create(['role' => User::ROLE_ADMIN]);
+        $usersUrl = route('admin.users.index');
+
+        $this->actingAs($superAdmin)->get(route('admin.dashboard'))->assertOk()
+            ->assertSeeInOrder(['Master Data', 'href="' . $usersUrl . '"', 'Kelola Pengguna', 'Kategori Post', 'Pengaturan'], false);
+        $this->get($usersUrl)->assertOk()->assertSee('Tambah Pengguna')
+            ->assertSee('href="' . $usersUrl . '"  class="active" aria-current="page"', false);
+        $this->get(route('admin.users.create'))->assertOk()->assertSee('Tambah Pengguna');
+        $this->get(route('admin.users.edit', $editor))->assertOk()->assertSee('Edit Pengguna');
+
+        $this->actingAs($editor)->get(route('admin.dashboard'))->assertOk()
+            ->assertSee('Master Data')->assertDontSee($usersUrl, false);
+        $this->get($usersUrl)->assertForbidden();
+    }
+
     public function test_admin_can_create_and_update_user()
     {
         $admin = $this->makeAdmin();

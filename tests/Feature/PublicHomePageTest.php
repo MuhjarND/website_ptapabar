@@ -198,6 +198,14 @@ class PublicHomePageTest extends TestCase
             'is_active' => true,
         ]);
 
+        Gallery::create([
+            'title' => 'Campaign Layanan',
+            'type' => Gallery::TYPE_BANNER,
+            'file' => 'galleries/campaign.jpg',
+            'order' => 3,
+            'is_active' => true,
+        ]);
+
         SurveyIndex::create([
             'title' => 'IKM',
             'icon' => 'fas fa-chart-line',
@@ -340,6 +348,8 @@ class PublicHomePageTest extends TestCase
         $response->assertSee(route('berita.index', ['news_scope' => Post::NEWS_SCOPE_PERADILAN_AGAMA_PAPUA_BARAT]), false);
         $response->assertDontSee('https://example.com/e-court', false);
         $response->assertSee('data-showcase-video="dQw4w9WgXcQ"', false);
+        $response->assertSee('data-showcase-step="-1"', false)->assertSee('data-showcase-step="1"', false)
+            ->assertSee('data-showcase-current>1</span> / 2', false);
         $this->get(route('gallery.index'))->assertOk()->assertSee('Galeri Kegiatan')->assertSee('Galeri Layanan');
     }
 

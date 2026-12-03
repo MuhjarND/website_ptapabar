@@ -450,13 +450,15 @@
     }
 
     function initShowcaseCarousel(root) {
-        var rail = root.querySelector('[data-showcase-navigation]');
-        if (!rail) {
+        var navigation = root.querySelector('[data-showcase-navigation]');
+        if (!navigation) {
             return;
         }
 
         var slides = root.querySelectorAll('[data-showcase-slide]');
+        var rail = navigation.querySelector('[data-showcase-titles]');
         var options = rail.querySelectorAll('[data-showcase-select]');
+        var current = navigation.querySelector('[data-showcase-current]');
         var active = 0;
         var reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
         var canHover = window.matchMedia('(hover: hover)');
@@ -464,10 +466,6 @@
         var timer;
         var inView = !('IntersectionObserver' in window);
         if (!inView) {
-            new IntersectionObserver(function (entries) { inView = entries[0].isIntersecting; }).observe(root);
-        }
-        var inView = false;
-        if ('IntersectionObserver' in window) {
             new IntersectionObserver(function (entries) { inView = entries[0].isIntersecting; }).observe(root);
         }
 
@@ -479,11 +477,9 @@
 
             var option = options[next].getBoundingClientRect();
             var visible = rail.getBoundingClientRect();
-            var distance = option.top < visible.top ? option.top - visible.top - 4
-                : Math.max(0, option.bottom - visible.bottom + 4);
-            if (distance) {
-                rail.scrollBy({ top: distance, behavior: reducedMotion.matches ? 'auto' : 'smooth' });
-            }
+            var left = option.left < visible.left ? option.left - visible.left : Math.max(0, option.right - visible.right);
+            var top = option.top < visible.top ? option.top - visible.top : Math.max(0, option.bottom - visible.bottom);
+            if (left || top) rail.scrollBy({ left: left, top: top, behavior: reducedMotion.matches ? 'auto' : 'smooth' });
 
             var previous = slides[active];
             var incoming = slides[next];
@@ -500,6 +496,7 @@
             options[active].setAttribute('aria-pressed', 'false');
             active = next;
             options[active].setAttribute('aria-pressed', 'true');
+            current.textContent = active + 1;
 
             if (animate) {
                 var timing = { duration: 320, easing: 'cubic-bezier(.22,.61,.36,1)', fill: 'both' };
@@ -533,14 +530,13 @@
             }, Number(root.dataset.showcaseDelay));
         }
 
-        rail.addEventListener('click', function (event) {
-            var button = event.target.closest('[data-showcase-select]');
-            if (button) {
-                show(Number(button.dataset.showcaseSelect));
-                schedule();
-            }
+        navigation.addEventListener('click', function (event) {
+            var button = event.target.closest('[data-showcase-select], [data-showcase-step]');
+            if (!button) return;
+            show(button.dataset.showcaseStep ? active + Number(button.dataset.showcaseStep) : Number(button.dataset.showcaseSelect));
+            schedule();
         });
-        rail.hidden = false;
+        navigation.hidden = false;
         schedule();
     }
 

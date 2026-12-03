@@ -47,6 +47,7 @@
                 ['Zona Integritas', 'shield-alt', 'admin.integrity-zones'],
             ],
             'Master Data' => [
+                ...($user->can('manage-users') ? [['Kelola Pengguna', 'users', 'admin.users']] : []),
                 ['Kategori Post', 'tags', 'admin.post-categories'],
                 ['Kategori Galeri', 'photo-film', 'admin.gallery-categories'],
             ],
@@ -61,7 +62,6 @@
         $groups['Layanan Publik'][] = ['Inbox Layanan Publik', 'inbox', 'admin.service-requests'];
     }
     if ($user->isSuperAdmin()) {
-        $groups['Master Data'][] = ['Pengguna', 'users', 'admin.users'];
         $groups['Pengaturan'][] = ['Pengaturan Situs', 'cog', 'admin.settings'];
     }
     $groups['Akun'][] = ['Keamanan Akun', 'lock', 'admin.security'];

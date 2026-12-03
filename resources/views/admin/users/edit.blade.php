@@ -1,8 +1,8 @@
 @extends('layouts.admin')
-@section('title', 'Edit User')
+@section('title', 'Edit Pengguna')
 @section('content')
 <div class="card">
-    <div class="card-header"><h2>Edit User: {{ $user->name }}</h2></div>
+    <div class="card-header"><h2>Edit Pengguna: {{ $user->name }}</h2></div>
     <div class="card-body">
         <form method="POST" action="{{ route('admin.users.update', $user) }}">
             @csrf

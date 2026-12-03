@@ -9,9 +9,11 @@ use App\PostPhoto;
 use App\Support\ActivityLogger;
 use App\User;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 class PostController extends Controller
 {
@@ -200,7 +202,7 @@ class PostController extends Controller
             'category' => $category,
             'post_category_id' => $category === 'berita' ? ($validated['post_category_id'] ?? null) : null,
             'news_scope' => $newsScope,
-            'satker_name' => $this->resolveSatker($request->user(), $validated, $newsScope),
+            ...$this->satkerAttributes($request->user(), $validated, $newsScope),
             'announcement_category' => $category === 'pengumuman' ? ($validated['announcement_category'] ?? null) : null,
             'workflow_status' => $this->resolveWorkflowStatus($request),
             'is_published' => false,
@@ -235,13 +237,13 @@ class PostController extends Controller
 
         $data = [
             'title' => $validated['title'],
-            'slug' => Post::generateUniqueSlug($validated['title'], $post->id),
+            'slug' => $validated['title'] === $post->title ? $post->slug : Post::generateUniqueSlug($validated['title'], $post->id),
             'content' => $validated['content'] ?? null,
             'excerpt' => Post::sanitizeExcerpt($validated['content'] ?? '', 200),
             'category' => $category,
             'post_category_id' => $category === 'berita' ? ($validated['post_category_id'] ?? null) : null,
             'news_scope' => $newsScope,
-            'satker_name' => $this->resolveSatker($request->user(), $validated, $newsScope, $post),
+            ...$this->satkerAttributes($request->user(), $validated, $newsScope, $post),
             'announcement_category' => $category === 'pengumuman' ? ($validated['announcement_category'] ?? null) : null,
             'workflow_status' => $this->resolveWorkflowStatus($request, $post),
         ];
@@ -368,19 +370,31 @@ class PostController extends Controller
         return $scope;
     }
 
-    private function resolveSatker(User $editor, array $validated, ?string $scope, ?Post $post = null): ?string
+    private function satkerAttributes(User $editor, array $validated, ?string $scope, ?Post $post = null): array
     {
         if ($scope !== Post::NEWS_SCOPE_PERADILAN_AGAMA_PAPUA_BARAT) {
-            return null;
+            return $post?->satker_name !== null ? ['satker_name' => null] : [];
         }
 
         if ($editor->isSuperAdmin()) {
-            return $validated['satker_name'];
+            if (!Schema::hasColumn('posts', 'satker_name')) {
+                throw ValidationException::withMessages([
+                    'satker_name' => 'Database belum siap menyimpan pilihan satker. Jalankan migrasi 2026_12_03_000002_add_satker_name_to_posts, lalu coba lagi.',
+                ]);
+            }
+
+            return ['satker_name' => $validated['satker_name']];
+        }
+
+        if ($post?->satker_name !== null) {
+            return [];
         }
 
         $author = $post ? $post->user : $editor;
 
-        return $post?->satker_name ?? ($author?->isAuthorSatker() ? $author->satker_name : null);
+        return $author?->isAuthorSatker() && $author->satker_name && Schema::hasColumn('posts', 'satker_name')
+            ? ['satker_name' => $author->satker_name]
+            : [];
     }
 
     protected function ensureCategoryMatchesContext(Post $post, $fixedCategory = null)

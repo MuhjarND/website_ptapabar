@@ -56,3 +56,15 @@ PHP=/opt/alt/php85/usr/bin/php
 ```
 
 Perintah pertama hanya menampilkan pratinjau. Cadangkan database sebelum perintah kedua. Gunakan `--slug=visi-dan-misi` untuk mencoba satu halaman. Hanya halaman menu aktif yang masih kosong atau memakai teks sementara bawaan yang diisi. Struktur menu dan konten Laravel yang sudah dikelola tidak diubah; halaman dengan beberapa kandidat yang berbeda atau dokumen yang perlu peninjauan dilaporkan. Gambar dan PDF tetap dirujuk dari `WORDPRESS_MEDIA_URL`, bukan ditulis ulang ke database sebagai berkas. Tidak perlu migrasi untuk impor ini.
+
+## 5. Aktifkan pilihan satker pada berita
+
+Jika status migrasi `2026_12_03_000002_add_satker_name_to_posts` masih **Pending**, cadangkan database lalu jalankan hanya migrasi itu dari folder Laravel:
+
+```bash
+PHP=/opt/alt/php85/usr/bin/php
+"$PHP" artisan migrate:status --path=database/migrations/2026_12_03_000002_add_satker_name_to_posts.php
+"$PHP" artisan migrate --path=database/migrations/2026_12_03_000002_add_satker_name_to_posts.php --force
+```
+
+Migrasi ini menambah kolom `posts.satker_name` tanpa menghapus berita. Tidak perlu `migrate:fresh`.

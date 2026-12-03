@@ -307,6 +307,28 @@ class PostAuthorizationTest extends TestCase
         $this->assertDatabaseHas('posts', ['id' => $post->id, 'title' => 'Judul diperbarui', 'satker_name' => 'PA Fakfak']);
     }
 
+    public function test_missing_satker_column_leaves_the_article_unchanged_and_indicates_the_required_migration(): void
+    {
+        $migration = require database_path('migrations/2026_12_03_000002_add_satker_name_to_posts.php');
+        $migration->down();
+        $super = $this->makeUser('super-pending-migration@example.com', User::ROLE_SUPER_ADMIN);
+        $post = $this->makePost($super, 'Berita Sebelum Migrasi', 'berita', Post::NEWS_SCOPE_PERADILAN_AGAMA_PAPUA_BARAT);
+        $editUrl = route('admin.berita.edit', $post);
+        $data = ['title' => $post->title, 'content' => $post->content, 'satker_name' => 'PA Kaimana'];
+
+        $this->actingAs($super)->from($editUrl)->put(route('admin.berita.update', $post), ['title' => 'Tidak disimpan'] + $data)
+            ->assertRedirect($editUrl)->assertSessionHasErrors('satker_name');
+        $this->assertDatabaseHas('posts', ['id' => $post->id, 'title' => $post->title, 'slug' => $post->slug]);
+        $this->get($editUrl)->assertOk()->assertSee('Database belum siap menyimpan pilihan satker.');
+
+        $this->post(route('admin.berita.store'), ['title' => 'Berita Terkini Sebelum Migrasi'])
+            ->assertRedirect(route('admin.berita.index'));
+
+        $migration->up();
+        $this->put(route('admin.berita.update', $post), $data)->assertRedirect(route('admin.berita.index'));
+        $this->assertDatabaseHas('posts', ['id' => $post->id, 'slug' => $post->slug, 'satker_name' => 'PA Kaimana']);
+    }
+
     public function test_post_slug_is_generated_uniquely_for_long_titles()
     {
         $admin = $this->makeUser('admin-long-slug@example.com', 'admin');

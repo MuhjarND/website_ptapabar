@@ -10,6 +10,29 @@ use Tests\TestCase;
 
 class PublicMediaTest extends TestCase
 {
+    public function test_legacy_wordpress_urls_serve_only_public_images_and_pdfs_from_the_configured_archives(): void
+    {
+        $main = Storage::fake('wordpress-archive');
+        $announcements = Storage::fake('wordpress-announcements');
+        config(['wordpress.archive_roots.main' => $main->path(''), 'wordpress.archive_roots.announcements' => $announcements->path('')]);
+        $main->put('2026/11/foto berita.jpg', UploadedFile::fake()->image('foto.jpg')->getContent());
+        $main->put('2026/11/laporan.pdf', '%PDF-1.4');
+        $announcements->put('2026/11/surat.pdf', '%PDF-1.4');
+        $main->put('2026/11/invalid.jpg', '<html>Not an image</html>');
+        $main->put('2026/11/not-a-document.txt', 'text');
+        DB::connection()->enableQueryLog();
+
+        $this->get('/wp-content/uploads/2026/11/foto%20berita.jpg')->assertOk()->assertHeader('Content-Type', 'image/jpeg');
+        $this->head('/wp-content/uploads/2026/11/laporan.pdf')->assertOk()->assertHeader('Content-Type', 'application/pdf');
+        $this->get('/pengumuman/wp-content/uploads/2026/11/surat.pdf')->assertOk()->assertHeader('Content-Type', 'application/pdf');
+        foreach (['surat.pdf', 'invalid.jpg', 'not-a-document.txt'] as $file) {
+            $this->get('/wp-content/uploads/2026/11/' . $file)->assertNotFound();
+        }
+        config(['wordpress.archive_roots.main' => null]);
+        $this->get('/wp-content/uploads/2026/11/laporan.pdf')->assertNotFound();
+        $this->assertSame([], DB::connection()->getQueryLog());
+    }
+
     public function test_home_previews_resize_and_cache_large_uploads_without_replacing_the_original(): void
     {
         if (!function_exists('imagewebp')) {

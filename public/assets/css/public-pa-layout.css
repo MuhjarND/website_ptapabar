@@ -733,17 +733,6 @@
 .home-showcase-caption h3 { color: var(--pa-card-ink); font-size: clamp(15px, 1.4vw, 18px); line-height: 1.35; overflow-wrap: anywhere; }
 .home-showcase-caption p { margin-top: 4px; color: var(--pa-muted); font-size: .875rem; overflow-wrap: anywhere; }
 
-.home-showcase-controls {
-    display: flex;
-    align-items: center;
-    justify-content: flex-end;
-    gap: 6px;
-    margin-bottom: 8px;
-}
-
-.home-showcase-position { margin-inline-end: auto; color: var(--pa-muted); font-size: .8125rem; }
-
-.home-showcase-controls button,
 .home-showcase-titles button {
     border: 1px solid var(--pa-card-border);
     border-radius: 10px;
@@ -755,23 +744,18 @@
     cursor: pointer;
 }
 
-.home-showcase-controls button {
-    min-width: 44px;
-    min-height: 44px;
-    padding-inline: 10px;
-}
-
 .home-showcase-titles {
     display: flex;
     max-width: 100%;
     gap: 12px;
+    margin-bottom: 8px;
     padding: 4px 4px 8px;
     overflow-x: auto;
     scrollbar-width: thin;
 }
 
 .home-showcase-titles button {
-    flex: 0 0 min(75%, 210px);
+    flex: 0 0 clamp(35%, 210px, 75%);
     min-height: 50px;
     padding: 8px 11px;
     text-align: start;
@@ -785,8 +769,8 @@
     overflow: hidden;
 }
 
-.home-greetings-panel .home-showcase-titles button { flex-basis: min(75%, 165px); }
-.home-showcase-controls button:hover, .home-showcase-titles button:hover { background: var(--pa-green-soft); }
+.home-showcase-titles:has(> :nth-child(2):last-child) button { flex-basis: clamp(55%, 210px, 75%); }
+.home-showcase-titles button:hover { background: var(--pa-green-soft); }
 .home-showcase-titles button[aria-pressed="true"] {
     border-color: var(--pa-green);
     background: var(--pa-green-soft);

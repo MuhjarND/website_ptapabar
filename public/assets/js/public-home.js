@@ -450,19 +450,15 @@
     }
 
     function initShowcaseCarousel(root) {
-        var navigation = root.querySelector('[data-showcase-navigation]');
-        if (!navigation) {
+        var rail = root.querySelector('[data-showcase-navigation]');
+        if (!rail) {
             return;
         }
 
         var slides = root.querySelectorAll('[data-showcase-slide]');
-        var options = navigation.querySelectorAll('[data-showcase-select]');
-        var rail = navigation.querySelector('.home-showcase-titles');
-        var position = navigation.querySelector('[data-showcase-position]');
-        var toggle = navigation.querySelector('[data-showcase-toggle]');
+        var options = rail.querySelectorAll('[data-showcase-select]');
         var active = 0;
         var reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-        var paused = reducedMotion.matches;
         var canHover = window.matchMedia('(hover: hover)');
         var animations = [];
         var timer;
@@ -475,15 +471,14 @@
 
             var option = options[next].getBoundingClientRect();
             var visible = rail.getBoundingClientRect();
-            if (option.left < visible.left) {
-                rail.scrollBy(option.left - visible.left - 4, 0);
-            } else if (option.right > visible.right) {
-                rail.scrollBy(option.right - visible.right + 4, 0);
-            }
+            rail.scrollBy({
+                left: option.left - visible.left + (option.width - visible.width) / 2,
+                behavior: !reducedMotion.matches && index < slides.length ? 'smooth' : 'auto'
+            });
 
             var previous = slides[active];
             var incoming = slides[next];
-            var direction = index < active ? -1 : 1;
+            var direction = index < active ? 1 : -1;
             var animate = !reducedMotion.matches && typeof incoming.animate === 'function';
             animations.forEach(function (animation) { animation.cancel(); });
             animations = [];
@@ -496,7 +491,6 @@
             options[active].setAttribute('aria-pressed', 'false');
             active = next;
             options[active].setAttribute('aria-pressed', 'true');
-            position.textContent = (active + 1) + ' / ' + slides.length;
 
             if (animate) {
                 var timing = { duration: 320, easing: 'cubic-bezier(.22,.61,.36,1)', fill: 'both' };
@@ -517,37 +511,28 @@
 
         function schedule() {
             window.clearInterval(timer);
-            toggle.textContent = paused ? 'Putar otomatis' : 'Jeda otomatis';
-            if (paused) {
-                return;
-            }
-
             timer = window.setInterval(function () {
+                if (reducedMotion.matches || document.hidden || (canHover.matches && root.matches(':hover'))
+                    || root.querySelector(':focus-visible') || document.body.style.overflow === 'hidden'
+                    || document.querySelector('dialog[open]')) {
+                    return;
+                }
+
                 var bounds = root.getBoundingClientRect();
-                if (!document.hidden && bounds.bottom > 0 && bounds.top < window.innerHeight
-                    && !(canHover.matches && root.matches(':hover')) && !root.contains(document.activeElement)
-                    && document.body.style.overflow !== 'hidden' && !document.querySelector('dialog[open]')) {
+                if (bounds.bottom > 0 && bounds.top < window.innerHeight) {
                     show(active + 1);
                 }
             }, Number(root.dataset.showcaseDelay));
         }
 
-        navigation.addEventListener('click', function (event) {
-            var button = event.target.closest('button');
-            if (!button) {
-                return;
-            }
-
-            if (button === toggle) {
-                paused = !paused;
-            } else if (button.hasAttribute('data-showcase-select')) {
+        rail.addEventListener('click', function (event) {
+            var button = event.target.closest('[data-showcase-select]');
+            if (button) {
                 show(Number(button.dataset.showcaseSelect));
-            } else if (button.hasAttribute('data-showcase-step')) {
-                show(active + Number(button.dataset.showcaseStep));
+                schedule();
             }
-            schedule();
         });
-        navigation.hidden = false;
+        rail.hidden = false;
         schedule();
     }
 

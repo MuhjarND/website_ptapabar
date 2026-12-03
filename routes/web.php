@@ -93,6 +93,10 @@ Route::get('/storage/{path}', 'PublicMediaController')
 Route::get('/media-preview/{size}/{path}', 'PublicMediaController@preview')
     ->where('path', $publicMediaPath)->whereIn('size', \App\Support\HomeImage::SIZES)
     ->withoutMiddleware('web')->name('public-storage.preview');
+Route::get('/wp-content/uploads/{path}', 'PublicMediaController@wordpress')
+    ->where('path', '.+')->defaults('archive', 'main')->withoutMiddleware('web');
+Route::get('/pengumuman/wp-content/uploads/{path}', 'PublicMediaController@wordpress')
+    ->where('path', '.+')->defaults('archive', 'announcements')->withoutMiddleware('web');
 Route::get('/', 'PublicController@index')->name('home');
 Route::get('/agenda', 'PublicController@agendas')->name('agenda.index');
 Route::get('/agenda/wordpress/{id}', 'PublicController@wordpressLeadershipDetail')->whereNumber('id')->name('agenda.wordpress.show');

@@ -1,5 +1,7 @@
 <?php
 
+$papedaCalendarUrl = env('PAPEDA_PUBLIC_CALENDAR_URL', '');
+
 return [
 
     /*
@@ -31,7 +33,9 @@ return [
     ],
 
     'papeda' => [
-        'public_calendar_url' => env('PAPEDA_PUBLIC_CALENDAR_URL', 'https://papeda.pta-papuabarat.go.id/api/kalender-publik'),
+        'public_calendar_url' => $papedaCalendarUrl === ''
+            ? 'https://papeda.pta-papuabarat.go.id/api/kalender-publik'
+            : $papedaCalendarUrl,
     ],
 
 ];

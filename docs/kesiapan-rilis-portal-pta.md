@@ -43,6 +43,30 @@ Untuk optimasi gambar beranda, aktifkan ekstensi `gd` dengan dukungan WebP pada 
 
 Konten berita, pengumuman, artikel, dan data slider yang sudah diimpor dimiliki Laravel. Situs tidak membutuhkan aplikasi, API, database, atau jadwal sinkronisasi WordPress. Foto dan dokumen tetap disajikan sebagai file statis melalui URL asal. Bagian **Dokumentasi** memakai lampiran yang tercatat untuk posting itu, referensi galeri, serta gambar dan PDF yang ditautkan di dalam isi berita.
 
+Jika document root Laravel sudah dipindah ke `web_baru/public` sementara direktori unggahan WordPress masih berada di luar root tersebut, Laravel dapat melayani gambar dan PDF lewat URL lama. Isi path absolut yang benar di hosting, contohnya:
+
+```dotenv
+WORDPRESS_MEDIA_URL=https://pta-papuabarat.go.id/wp-content/uploads
+WORDPRESS_UPLOADS_ROOT=/home/USERNAME/public_html/wp-content/uploads
+WORDPRESS_ANNOUNCEMENT_UPLOADS_ROOT=/home/USERNAME/public_html/pengumuman/wp-content/uploads
+```
+
+Pastikan folder berisi arsip yang boleh dipublikasikan dan dapat dibaca oleh PHP. Opsi kedua hanya diperlukan jika instalasi pengumuman mempunyai folder unggahan tersendiri. Setelah perubahan kode dan `.env`, jalankan `php artisan route:clear` dan `php artisan config:cache` dengan PHP 8.5. SQL tidak memuat file gambar atau PDF; jika folder unggahan sudah dipindah atau hilang, gunakan lokasi yang benar atau pulihkan berkas dari cadangan. Unggahan Laravel tetap dipulihkan terpisah di `storage/app/public`.
+
+### Gabungkan berita dari dump Laravel
+
+Untuk dump Laravel dengan tabel `posts`, gunakan `news:import-backup`, bukan `wordpress:import-news`. Letakkan dump di luar document root. Cadangkan database tujuan; jalankan pratinjau terlebih dahulu. Perintah hanya menambah berita terbit dan referensi dokumentasinya. Berita yang sudah ada tidak ditimpa; slug bentrok dilaporkan. Tabel akun, pengaturan, pengumuman, dan artikel tidak diimpor.
+
+```bash
+PHP=/opt/alt/php85/usr/bin/php
+"$PHP" artisan news:import-backup "$HOME/u1483703_db_webbaru.sql"
+"$PHP" artisan news:import-backup "$HOME/u1483703_db_webbaru.sql" --apply --expect-database=NAMA_DATABASE_LARAVEL
+```
+
+Jalankan dari folder proyek Laravel. Tidak perlu menjalankan migrasi ulang jika skema database tujuan sudah sesuai, dan jangan gunakan `migrate:fresh`.
+
+### Impor awal dari dump WordPress
+
 1. Pada saat menonaktifkan WordPress, pertahankan akses HTTPS ke `/wp-content/uploads/` dan jalur unggahan lama lain yang masih digunakan. Jika folder disajikan di lokasi lain (misalnya `/wp-uploads/`), pertahankan struktur tahunnya dan atur `WORDPRESS_MEDIA_URL` ke URL HTTPS folder tersebut. Jangan arahkan URL gambar/PDF ke beranda Laravel.
 2. Arsipkan hanya berkas yang boleh dipublikasikan. Layani folder unggahan sebagai file statis, tanpa eksekusi PHP atau directory listing. Folder `wp-admin`, `wp-includes`, tema, dan plugin tidak diperlukan.
 3. Deploy data Laravel yang sudah diverifikasi, termasuk `post_photos`. Jika database hosting belum memiliki arsip, lakukan impor dump satu kali pada database Laravel yang dituju. Cadangkan database sebelum mengimpor. Jangan memasukkan dump ke folder publik atau menyalin database demo pratinjau ke produksi.

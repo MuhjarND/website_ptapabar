@@ -1,4 +1,15 @@
 <div class="home-showcase-carousel" data-showcase-carousel="{{ $carousel }}" data-showcase-delay="{{ $delay }}" aria-labelledby="{{ $headingId }}">
+    @if($items->count() > 1)
+        <div class="home-showcase-titles" data-showcase-navigation role="group" aria-label="Pilihan judul" hidden>
+            @foreach($items as $item)
+                <button type="button" data-showcase-select="{{ $loop->index }}" aria-controls="home-showcase-{{ $carousel }}-{{ $loop->index }}"
+                    aria-pressed="{{ $loop->first ? 'true' : 'false' }}" title="{{ $item->title }}">
+                    <span>{{ $item->title }}</span>
+                </button>
+            @endforeach
+        </div>
+    @endif
+
     <div class="home-showcase-stage">
         @forelse($items as $item)
             @php($videoId = $item->youtube_id)
@@ -23,27 +34,4 @@
             <p class="section-empty section-empty-compact">{{ $emptyText }}</p>
         @endforelse
     </div>
-
-    @if($items->count() > 1)
-        <div data-showcase-navigation hidden>
-            <div class="home-showcase-controls">
-                <span class="home-showcase-position" data-showcase-position>1 / {{ $items->count() }}</span>
-                <button type="button" data-showcase-step="-1" aria-label="Slide sebelumnya">
-                    <i class="fas fa-chevron-left" aria-hidden="true"></i>
-                </button>
-                <button type="button" data-showcase-toggle>Jeda otomatis</button>
-                <button type="button" data-showcase-step="1" aria-label="Slide berikutnya">
-                    <i class="fas fa-chevron-right" aria-hidden="true"></i>
-                </button>
-            </div>
-            <div class="home-showcase-titles" role="group" aria-label="Pilihan judul">
-                @foreach($items as $item)
-                    <button type="button" data-showcase-select="{{ $loop->index }}" aria-controls="home-showcase-{{ $carousel }}-{{ $loop->index }}"
-                        aria-pressed="{{ $loop->first ? 'true' : 'false' }}" title="{{ $item->title }}">
-                        <span>{{ $item->title }}</span>
-                    </button>
-                @endforeach
-            </div>
-        </div>
-    @endif
 </div>

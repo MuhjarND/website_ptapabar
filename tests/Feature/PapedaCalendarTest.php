@@ -21,11 +21,12 @@ class PapedaCalendarTest extends TestCase
         config(['services.papeda.public_calendar_url' => $url]);
         Http::fake([$url . '*' => Http::response(['events' => [
             ['title' => 'Kunjungan Kerja Publik', 'date' => '2026-12-08', 'end_date' => '2026-12-09', 'time' => '09:00', 'internal' => 'Catatan Pribadi'],
+            ['title' => 'Agenda Pekan Berikutnya', 'date' => '2026-12-22', 'time' => '10:00'],
             ['title' => 'Kegiatan di Luar Bulan', 'date' => '2027-01-02', 'time' => '10:00'],
         ]])]);
 
         $page = route('home', ['bulan' => '2026-12']);
-        $this->get($page)->assertOk()->assertSee('Desember 2026')->assertSee('Kunjungan Kerja Publik')
+        $this->get($page)->assertOk()->assertSee('Desember 2026')->assertSee('Kunjungan Kerja Publik')->assertSee('Agenda Pekan Berikutnya')
             ->assertSee('09:00 WIT')->assertSee('Sampai 09 Des')->assertDontSee('Catatan Pribadi')->assertDontSee('Kegiatan di Luar Bulan');
         $this->get($page)->assertOk()->assertSee('Kunjungan Kerja Publik');
         Http::assertSentCount(1);

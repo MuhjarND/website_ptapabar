@@ -16,14 +16,14 @@ final class WordPressDump
         $this->prefix = $prefix;
     }
 
-    public function rows(array $tables): iterable
+    public function rows(array $tables, array $optionalTables = []): iterable
     {
         $handle = fopen($this->file, 'rb');
         if (!$handle) {
             throw new RuntimeException('Dump WordPress tidak dapat dibaca.');
         }
 
-        $wanted = array_flip($tables);
+        $wanted = array_flip(array_merge($tables, $optionalTables));
         $prefix = preg_quote($this->prefix, '/');
         try {
             while (($line = fgets($handle)) !== false) {

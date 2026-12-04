@@ -343,18 +343,12 @@ class PublicHomePageTest extends TestCase
             '>Agenda Pimpinan</h2>',
             'data-mobile-publication="Kalender Kegiatan"',
             '>Kalender Kegiatan PTA Papua Barat</h2>',
-            'data-mobile-publications="Pilih media beranda"',
-            'id="home-media-panel"',
-            'data-mobile-publication="Video dan Campaign"',
-            '>Video dan Campaign</h2>',
-            'id="home-greetings-panel"',
-            'data-mobile-publication="Ucapan Selamat &amp; Duka"',
+            'id="home-showcase" data-showcase-carousel',
         ], false);
         $response->assertSee(route('berita.index', ['news_scope' => Post::NEWS_SCOPE_PERADILAN_AGAMA_PAPUA_BARAT]), false);
         $response->assertDontSee('https://example.com/e-court', false);
         $response->assertSee('data-showcase-video="dQw4w9WgXcQ"', false);
-        $response->assertSee('data-showcase-select="1"', false)->assertDontSee('data-showcase-step', false)
-            ->assertDontSee('data-showcase-current', false);
+        $response->assertDontSee('data-mobile-publications="Pilih media beranda"', false);
         $this->get(route('gallery.index'))->assertOk()->assertSee('Galeri Kegiatan')->assertSee('Galeri Layanan');
     }
 

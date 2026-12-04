@@ -90,24 +90,32 @@ class GalleryManagementTest extends TestCase
         Gallery::create(['type' => Gallery::TYPE_GREETING, 'title' => 'Ucapan Nonaktif', 'file' => 'private.png', 'is_active' => false]);
         Gallery::create(['type' => Gallery::TYPE_GREETING, 'title' => 'Selamat Hari Jadi', 'file' => 'galleries/hari-jadi.png', 'is_active' => true, 'order' => 1]);
         Gallery::create(['type' => 'video', 'title' => 'Video Layanan', 'video_url' => 'https://youtu.be/dQw4w9WgXcQ', 'is_active' => true, 'order' => 1]);
+        Gallery::create(['type' => Gallery::TYPE_GREETING, 'title' => 'Ucapan Tanpa Gambar', 'is_active' => true]);
 
         $home = $this->get(route('home'))->assertOk()
-            ->assertSeeInOrder(['Video dan Campaign', 'Banner Baru', 'Video Layanan', 'Ucapan Selamat & Duka', $items[Gallery::TYPE_CONDOLENCE], $items[Gallery::TYPE_GREETING], 'Selamat Hari Jadi'])
-            ->assertDontSee('Ucapan Nonaktif');
+            ->assertDontSee('Ucapan Nonaktif')
+            ->assertDontSee('Ucapan Tanpa Gambar');
         $dom = new DOMDocument();
         $dom->loadHTML($home->getContent(), LIBXML_NOERROR | LIBXML_NOWARNING);
         $xpath = new DOMXPath($dom);
-        foreach (['media' => 2.0, 'greetings' => 3.0] as $carousel => $count) {
-            $root = "//*[@data-showcase-carousel='{$carousel}']";
-            $this->assertSame($count, $xpath->evaluate("count({$root}//*[@data-showcase-slide])"));
-            $this->assertSame(1.0, $xpath->evaluate("count({$root}//*[@data-showcase-slide and not(@hidden)])"));
-            $this->assertSame(0.0, $xpath->evaluate("count({$root}//*[@data-showcase-slide]//*[contains(@class,'section-category-pill')])"));
-            $this->assertSame($count, $xpath->evaluate("count({$root}//button[@data-showcase-select and @aria-controls])"));
-            $this->assertSame(1.0, $xpath->evaluate("count({$root}//button[@data-showcase-select and @aria-pressed='true'])"));
-            $this->assertSame(1.0, $xpath->evaluate("count({$root}/*[@data-showcase-navigation]/following-sibling::*[contains(@class,'home-showcase-stage')])"));
-            $this->assertSame($count, $xpath->evaluate("count({$root}/*[@data-showcase-navigation]/button)"));
-            $this->assertSame(0.0, $xpath->evaluate("count({$root}//*[@data-showcase-step or @data-showcase-current])"));
+        $root = '//*[@data-showcase-carousel]';
+        $this->assertSame(1.0, $xpath->evaluate("count({$root})"));
+        $this->assertSame([
+            $items[Gallery::TYPE_CONDOLENCE],
+            $items[Gallery::TYPE_GREETING],
+            'Banner Baru',
+            'Video Layanan',
+            'Selamat Hari Jadi',
+        ], array_map(fn ($attr) => $attr->nodeValue, iterator_to_array($xpath->query("{$root}//article//img/@alt"))));
+        $this->assertSame('', $xpath->evaluate("normalize-space(string({$root}))"));
+        $this->assertSame(1.0, $xpath->evaluate("count({$root}//*[@data-showcase-slide and not(@hidden)])"));
+        $this->assertSame(1.0, $xpath->evaluate("count({$root}//img[@src and @loading='lazy'])"));
+        $this->assertSame(4.0, $xpath->evaluate("count({$root}//img[@data-src and not(@src)])"));
+        $this->assertSame(4.0, $xpath->evaluate("count({$root}//source[@data-srcset and not(@srcset)])"));
+        foreach (['previous' => 'left', 'next' => 'right'] as $direction => $icon) {
+            $this->assertSame(1.0, $xpath->evaluate("count({$root}//button[@data-showcase-preview='{$direction}' and @hidden and @aria-label]/i[@class='fas fa-chevron-{$icon}'])"));
         }
+        $this->assertSame(1.0, $xpath->evaluate("count({$root}//button[@data-showcase-pause])"));
 
         $this->get(route('gallery.index'))->assertOk()->assertDontSee('Banner Baru')->assertDontSee($items[Gallery::TYPE_GREETING]);
     }

@@ -53,17 +53,13 @@ class PublicController extends Controller
         $articles = Article::active()->orderBy('order')->latest()->take(15)->get();
         $surveys = SurveyIndex::where('is_active', true)->orderBy('order')->get();
         $quickLinks = \App\QuickLink::where('is_active', true)->orderBy('order')->get();
-        $homeGallery = Gallery::where('is_active', true)->orderBy('order')->latest('id');
-        $homeMedia = (clone $homeGallery)
-            ->whereIn('type', ['video', Gallery::TYPE_BANNER])
+        $homeShowcase = Gallery::where('is_active', true)
+            ->whereIn('type', ['video', Gallery::TYPE_BANNER, Gallery::TYPE_GREETING, Gallery::TYPE_CONDOLENCE])
+            ->orderBy('order')->latest('id')
             ->lazy(20)
             ->filter(fn (Gallery $item) => $item->thumbnail !== null)
-            ->take(12)
+            ->take(24)
             ->collect();
-        $homeGreetings = (clone $homeGallery)
-            ->whereIn('type', [Gallery::TYPE_GREETING, Gallery::TYPE_CONDOLENCE])
-            ->whereNotNull('file')->where('file', '!=', '')
-            ->take(12)->get();
         $integrityZones = IntegrityZone::active()->orderBy('order')->orderBy('title')->get();
         $leadershipNews = app(WordPressLeadershipNews::class)->latest($newsPerPage * $newsMaxPages)
             ?? Post::with('postCategory')
@@ -105,8 +101,7 @@ class PublicController extends Controller
             'articles',
             'surveys',
             'quickLinks',
-            'homeMedia',
-            'homeGreetings',
+            'homeShowcase',
             'integrityZones',
             'leadershipNews',
             'calendar',

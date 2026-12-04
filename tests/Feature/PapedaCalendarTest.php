@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Gallery;
 use App\Post;
 use App\PostCategory;
 use App\User;
@@ -38,12 +39,14 @@ class PapedaCalendarTest extends TestCase
         $url = 'https://papeda.example.test/api/kalender-publik';
         config(['services.papeda.public_calendar_url' => $url]);
         Http::fake([$url . '*' => Http::response('Unavailable', 503)]);
+        Gallery::create(['type' => Gallery::TYPE_BANNER, 'title' => 'Campaign', 'file' => 'galleries/banner.jpg', 'is_active' => true]);
 
         $this->get(route('home'))->assertOk()
             ->assertSee('Jadwal dari Papeda sedang tidak tersedia.')
             ->assertDontSee('Tersingkronisasi dengan aplikasi inovasi PAPEDA PTA Papua Barat.')
             ->assertDontSee('Belum ada kegiatan publik pada bulan ini.')
-            ->assertSee('Video dan Campaign');
+            ->assertSee('id="home-showcase"', false)
+            ->assertDontSee('data-showcase-preview', false);
     }
 
     public function test_agenda_news_uses_the_existing_post_category_and_only_published_news(): void

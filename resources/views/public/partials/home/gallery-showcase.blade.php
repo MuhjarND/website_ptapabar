@@ -1,35 +1,40 @@
-<div class="home-publications home-showcase" data-mobile-publications="Pilih media beranda">
-    <div class="container home-publications-board">
-        <section class="section home-publication-panel home-media-panel" id="home-media-panel"
-            data-mobile-publication="Video dan Campaign" aria-labelledby="home-media-heading">
-            <div class="container">
-                <div class="section-header">
-                    <h2 class="section-title" id="home-media-heading">Video dan Campaign</h2>
-                    <a href="{{ route('gallery.index') }}" class="section-link">Selengkapnya <i class="fas fa-arrow-right" aria-hidden="true"></i></a>
-                </div>
-                @include('public.partials.home.showcase-carousel', [
-                    'items' => $homeMedia,
-                    'carousel' => 'media',
-                    'headingId' => 'home-media-heading',
-                    'delay' => 7000,
-                    'emptyText' => 'Belum ada video atau banner.',
-                ])
-            </div>
-        </section>
-
-        <section class="section home-publication-panel home-greetings-panel" id="home-greetings-panel"
-            data-mobile-publication="Ucapan Selamat &amp; Duka" aria-labelledby="home-greetings-heading">
-            <div class="container">
-                <div class="section-header">
-                    <h2 class="section-title" id="home-greetings-heading">Ucapan Selamat &amp; Duka</h2>
-                </div>
-                @include('public.partials.home.showcase-carousel', [
-                    'items' => $homeGreetings,
-                    'carousel' => 'greetings',
-                    'headingId' => 'home-greetings-heading',
-                    'delay' => 9000,
-                    'emptyText' => 'Belum ada ucapan.',
-                ])
+@if($homeShowcase->isNotEmpty())
+<div class="home-publications home-showcase">
+    <div class="container">
+        <section class="section home-publication-panel" id="home-showcase" data-showcase-carousel
+            aria-label="Video, campaign, dan ucapan">
+            <div class="home-showcase-stack" data-showcase-stack>
+                @foreach($homeShowcase as $item)
+                    @php($videoId = $item->youtube_id)
+                    @php($mobileImage = $videoId ? 'https://img.youtube.com/vi/' . $videoId . '/mqdefault.jpg' : \App\Support\HomeImage::url($item->file, 480, $item->thumbnail))
+                    @php($desktopImage = \App\Support\HomeImage::url($videoId ? null : $item->file, 960, $item->thumbnail))
+                    <article class="home-showcase-slide" data-showcase-slide
+                        @if($loop->first) data-position="current" @else hidden inert @endif>
+                        <a class="home-showcase-frame" href="{{ $videoId ? 'https://www.youtube.com/watch?v=' . $videoId : $item->thumbnail }}"
+                            @if($videoId) data-showcase-video="{{ $videoId }}" @else data-showcase-poster @endif
+                            aria-label="{{ $videoId ? 'Putar video: ' : 'Lihat gambar: ' }}{{ $item->title }}">
+                            <picture>
+                                <source media="(max-width: 768px)" {{ $loop->first ? 'srcset' : 'data-srcset' }}="{{ $mobileImage }}">
+                                <img {{ $loop->first ? 'src' : 'data-src' }}="{{ $desktopImage }}" alt="{{ $item->title }}" loading="lazy" decoding="async">
+                            </picture>
+                            @if($videoId)
+                                <span class="home-showcase-play" aria-hidden="true"><i class="fas fa-play"></i></span>
+                            @endif
+                        </a>
+                    </article>
+                @endforeach
+                @if($homeShowcase->count() > 1)
+                    <button type="button" class="home-showcase-preview" data-showcase-preview="previous" aria-label="Konten sebelumnya" hidden>
+                        <i class="fas fa-chevron-left" aria-hidden="true"></i>
+                    </button>
+                    <button type="button" class="home-showcase-preview" data-showcase-preview="next" aria-label="Konten berikutnya" hidden>
+                        <i class="fas fa-chevron-right" aria-hidden="true"></i>
+                    </button>
+                    <button type="button" class="home-showcase-pause" data-showcase-pause aria-label="Jeda slider" aria-pressed="false" hidden>
+                        <i class="fas fa-pause" aria-hidden="true"></i>
+                        <i class="fas fa-play" aria-hidden="true"></i>
+                    </button>
+                @endif
             </div>
         </section>
     </div>
@@ -50,3 +55,4 @@
     </button>
     <img id="posterImg" class="poster-popup-image" alt="Poster beranda" onclick="event.stopPropagation()">
 </div>
+@endif

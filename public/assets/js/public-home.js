@@ -428,7 +428,7 @@
             return;
         }
 
-        showcase.querySelectorAll('[data-showcase-carousel]').forEach(initShowcaseCarousel);
+        initShowcaseCarousel(showcase.querySelector('[data-showcase-carousel]'));
         showcase.addEventListener('click', function (event) {
             var item = event.target.closest('[data-showcase-video], [data-showcase-poster]');
             if (!item || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) {
@@ -445,64 +445,53 @@
     }
 
     function initShowcaseCarousel(root) {
-        var navigation = root.querySelector('[data-showcase-navigation]');
-        if (!navigation) {
-            return;
-        }
+        var stack = root.querySelector('[data-showcase-stack]');
+        var slides = stack.querySelectorAll('[data-showcase-slide]');
+        if (slides.length < 2) return;
 
-        var slides = root.querySelectorAll('[data-showcase-slide]');
-        var options = navigation.querySelectorAll('[data-showcase-select]');
+        var pause = stack.querySelector('[data-showcase-pause]');
         var active = 0;
+        var paused = false;
+        var twoSlideSide = 'next';
         var reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
         var canHover = window.matchMedia('(hover: hover)');
-        var animations = [];
         var timer;
         var inView = !('IntersectionObserver' in window);
-        if (!inView) {
-            new IntersectionObserver(function (entries) { inView = entries[0].isIntersecting; }).observe(root);
+
+        function position() {
+            var previous = (active + slides.length - 1) % slides.length;
+            var next = (active + 1) % slides.length;
+
+            slides.forEach(function (slide, i) {
+                var side = i === active ? 'current'
+                    : i === previous && (slides.length > 2 || twoSlideSide === 'previous') ? 'previous'
+                    : i === next && (slides.length > 2 || twoSlideSide === 'next') ? 'next' : '';
+                slide.dataset.position = side;
+                slide.hidden = !side;
+                slide.inert = i !== active;
+
+                if (side && (inView || i === active)) {
+                    var image = slide.querySelector('img[data-src]');
+                    if (!image) return;
+                    var source = slide.querySelector('source');
+                    source.srcset = source.dataset.srcset;
+                    image.src = image.dataset.src;
+                    delete image.dataset.src;
+                }
+            });
         }
 
         function show(index) {
-            var next = (index + slides.length) % slides.length;
-            if (next === active) {
-                return;
-            }
-
-            var previous = slides[active];
-            var incoming = slides[next];
-            var direction = index < active ? 1 : -1;
-            var animate = !reducedMotion.matches && typeof incoming.animate === 'function';
-            animations.forEach(function (animation) { animation.cancel(); });
-            animations = [];
-
-            slides.forEach(function (slide) {
-                slide.hidden = slide !== incoming && (!animate || slide !== previous);
-                slide.inert = slide !== incoming;
-            });
-
-            options[active].setAttribute('aria-pressed', 'false');
-            active = next;
-            options[active].setAttribute('aria-pressed', 'true');
-
-            if (animate) {
-                var timing = { duration: 320, easing: 'cubic-bezier(.22,.61,.36,1)', fill: 'both' };
-                var outgoingAnimation = previous.animate([
-                    { transform: 'translateX(0)' }, { transform: 'translateX(' + (-direction * 100) + '%)' }
-                ], timing);
-                var incomingAnimation = incoming.animate([
-                    { transform: 'translateX(' + (direction * 100) + '%)' }, { transform: 'translateX(0)' }
-                ], timing);
-                outgoingAnimation.onfinish = function () {
-                    if (slides[active] !== previous) {
-                        previous.hidden = true;
-                    }
-                };
-                animations = [outgoingAnimation, incomingAnimation];
-            }
+            if (index === active) return;
+            active = index;
+            twoSlideSide = twoSlideSide === 'next' ? 'previous' : 'next';
+            position();
         }
 
         function schedule() {
             window.clearInterval(timer);
+            pause.hidden = reducedMotion.matches;
+            if (!inView || paused || reducedMotion.matches) return;
             timer = window.setInterval(function () {
                 if (reducedMotion.matches || document.hidden || (canHover.matches && root.matches(':hover'))
                     || root.querySelector(':focus-visible') || document.body.style.overflow === 'hidden'
@@ -510,20 +499,37 @@
                     return;
                 }
 
-                if (inView) {
-                    show(active + 1);
-                }
-            }, Number(root.dataset.showcaseDelay));
+                show((active + 1) % slides.length);
+            }, 7000);
         }
 
-        navigation.addEventListener('click', function (event) {
-            var button = event.target.closest('[data-showcase-select]');
-            if (!button) return;
-            show(Number(button.dataset.showcaseSelect));
+        pause.addEventListener('click', function () {
+            paused = !paused;
+            pause.setAttribute('aria-pressed', String(paused));
             schedule();
         });
-        navigation.hidden = false;
+        stack.addEventListener('click', function (event) {
+            var preview = event.target.closest('[data-showcase-preview]');
+            if (!preview) return;
+            var direction = preview.dataset.showcasePreview === 'previous' ? -1 : 1;
+            show((active + direction + slides.length) % slides.length);
+            schedule();
+        });
+
+        stack.classList.add('is-stacked');
+        stack.querySelectorAll('[data-showcase-preview]').forEach(function (button) {
+            button.hidden = false;
+        });
+        position();
         schedule();
+        reducedMotion.addEventListener('change', schedule);
+        if (!inView) {
+            new IntersectionObserver(function (entries) {
+                inView = entries[0].isIntersecting;
+                if (inView) position();
+                schedule();
+            }).observe(stack);
+        }
     }
 
     function openVideoPopup(youtubeId) {

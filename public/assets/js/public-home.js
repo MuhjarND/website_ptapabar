@@ -153,12 +153,7 @@
         });
     }
 
-    function initMobilePublications() {
-        var board = document.querySelector('.home-publications');
-        if (!board) {
-            return;
-        }
-
+    function initMobilePublications(board) {
         var panels = Array.from(board.querySelectorAll('[data-mobile-publication]'));
         if (panels.length < 2) {
             return;
@@ -167,11 +162,11 @@
         var switcher = document.createElement('div');
         switcher.className = 'home-mobile-publication-switcher';
         switcher.setAttribute('role', 'group');
-        switcher.setAttribute('aria-label', 'Pilih publikasi pengadilan');
+        switcher.setAttribute('aria-label', board.dataset.mobilePublications);
 
         var buttons = panels.map(function (panel, i) {
             var button = document.createElement('button');
-            panel.id = 'home-publication-' + (i + 1);
+            if (!panel.id) panel.id = 'home-publication-' + (i + 1);
             panel.classList.add('home-mobile-publication-pane');
             button.type = 'button';
             button.textContent = panel.dataset.mobilePublication;
@@ -635,7 +630,7 @@
         }
 
         initSurveyCounters();
-        initMobilePublications();
+        document.querySelectorAll('[data-mobile-publications]').forEach(initMobilePublications);
         initNewsFilters();
         initNewsPagination();
         initAnnouncementFilters();

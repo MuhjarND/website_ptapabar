@@ -1,6 +1,7 @@
-<div class="home-publications home-showcase">
+<div class="home-publications home-showcase" data-mobile-publications="Pilih media beranda">
     <div class="container home-publications-board">
-        <section class="section home-publication-panel home-media-panel" aria-labelledby="home-media-heading">
+        <section class="section home-publication-panel home-media-panel" id="home-media-panel"
+            data-mobile-publication="Video dan Campaign" aria-labelledby="home-media-heading">
             <div class="container">
                 <div class="section-header">
                     <h2 class="section-title" id="home-media-heading">Video dan Campaign</h2>
@@ -16,7 +17,8 @@
             </div>
         </section>
 
-        <section class="section home-publication-panel home-greetings-panel" aria-labelledby="home-greetings-heading">
+        <section class="section home-publication-panel home-greetings-panel" id="home-greetings-panel"
+            data-mobile-publication="Ucapan Selamat &amp; Duka" aria-labelledby="home-greetings-heading">
             <div class="container">
                 <div class="section-header">
                     <h2 class="section-title" id="home-greetings-heading">Ucapan Selamat &amp; Duka</h2>

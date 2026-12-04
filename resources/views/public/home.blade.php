@@ -34,7 +34,7 @@
     @endif
     @include('public.partials.home.welcome-strip')
     @include('public.partials.home.quick-links')
-    <div class="home-publications">
+    <div class="home-publications" data-mobile-publications="Pilih publikasi pengadilan">
         <div class="container home-publications-board" data-home-publications>
             @include('public.partials.home.latest-news')
             @include('public.partials.home.announcements', ['publicationPart' => 'announcement'])

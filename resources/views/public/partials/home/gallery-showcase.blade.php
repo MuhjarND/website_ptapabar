@@ -2,7 +2,10 @@
 <div class="home-publications home-showcase">
     <div class="container">
         <section class="section home-publication-panel" id="home-showcase" data-showcase-carousel
-            aria-label="Video, campaign, dan ucapan">
+            aria-labelledby="home-showcase-heading">
+            <div class="section-header">
+                <h2 class="section-title" id="home-showcase-heading">Vidio, Campaign dan Ucapan</h2>
+            </div>
             <div class="home-showcase-stack" data-showcase-stack>
                 @foreach($homeShowcase as $item)
                     @php($videoId = $item->youtube_id)
@@ -36,6 +39,7 @@
                     </button>
                 @endif
             </div>
+            <h3 class="home-showcase-caption" data-showcase-caption>{{ $homeShowcase->first()->title }}</h3>
         </section>
     </div>
 </div>

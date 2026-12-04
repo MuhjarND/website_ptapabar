@@ -2,6 +2,7 @@
 
 namespace App\Console;
 
+use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Console\Kernel as ConsoleKernel;
 
 class Kernel extends ConsoleKernel
@@ -14,6 +15,13 @@ class Kernel extends ConsoleKernel
     protected $commands = [
         //
     ];
+
+    protected function schedule(Schedule $schedule): void
+    {
+        if (filled(config('services.papeda.announcement_token'))) {
+            $schedule->command('papeda:sync-announcements')->everyMinute()->withoutOverlapping(5);
+        }
+    }
 
     /**
      * Register the commands for the application.

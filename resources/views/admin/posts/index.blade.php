@@ -114,7 +114,7 @@
                             </div>
                         @endif
                     </td>
-                    <td class="text-muted">{{ $post->user->name ?? '-' }}</td>
+                    <td class="text-muted">{{ $post->papeda_letter_id ? 'PAPEDA' : ($post->user->name ?? '-') }}</td>
                     <td>
                         @php
                             $statusClass = [
@@ -133,7 +133,7 @@
                             @if($post->canBeManagedBy(auth()->user()))
                                 <a href="{{ $post->category == 'berita' ? route('admin.berita.edit', $post) : route('admin.pengumuman.edit', $post) }}" class="btn btn-primary btn-sm" title="Edit"><i class="fas fa-edit"></i></a>
                             @endif
-                            @if(auth()->user()->isAdmin())
+                            @if(auth()->user()->isAdmin() && $post->canBeManagedBy(auth()->user()))
                             <form method="POST" action="{{ $post->category == 'berita' ? route('admin.berita.destroy', $post) : route('admin.pengumuman.destroy', $post) }}" onsubmit="return confirm('Hapus {{ $itemLabel }} ini?')">
                                 @csrf @method('DELETE')
                                 <button class="btn btn-danger btn-sm" title="Hapus"><i class="fas fa-trash"></i></button>

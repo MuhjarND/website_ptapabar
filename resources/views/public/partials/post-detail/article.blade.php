@@ -21,6 +21,8 @@
         <span><i class="far fa-calendar"></i> {{ $post->created_at->format('d F Y') }}</span>
         @if($post->user)
             <span><i class="far fa-user"></i> {{ $post->user->name }}</span>
+        @elseif($post->papeda_letter_id)
+            <span>Sumber: PAPEDA</span>
         @elseif($post->wordpress_id)
             <span>Arsip website PTA Papua Barat</span>
         @endif

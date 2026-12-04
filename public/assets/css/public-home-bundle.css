@@ -1564,7 +1564,8 @@
 }
 
 .home-pa-layout .quick-links > .container,
-.home-pa-layout .home-publications-board {
+.home-pa-layout .home-publications-board,
+.home-pa-layout .home-showcase > .container {
     max-width: 1472px;
 }
 
@@ -1926,6 +1927,20 @@
 }
 
 #home-showcase { scroll-margin-top: 80px; }
+
+.home-showcase-caption {
+    display: -webkit-box;
+    margin-top: 10px;
+    min-block-size: 2lh;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    color: var(--pa-card-ink);
+    font-size: clamp(15px, 1.35vw, 20px);
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+    text-align: center;
+}
 
 .home-popup-notice { display: none; }
 

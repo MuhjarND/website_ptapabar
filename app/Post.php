@@ -184,6 +184,10 @@ class Post extends Model
 
     public function canBeManagedBy(User $user)
     {
+        if ($this->papeda_letter_id !== null) {
+            return false;
+        }
+
         if ($user->isAdmin()) {
             return true;
         }

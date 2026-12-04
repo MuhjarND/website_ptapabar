@@ -107,7 +107,8 @@ class GalleryManagementTest extends TestCase
             'Video Layanan',
             'Selamat Hari Jadi',
         ], array_map(fn ($attr) => $attr->nodeValue, iterator_to_array($xpath->query("{$root}//article//img/@alt"))));
-        $this->assertSame('', $xpath->evaluate("normalize-space(string({$root}))"));
+        $this->assertSame('Vidio, Campaign dan Ucapan', $xpath->evaluate("string({$root}//h2[@id='home-showcase-heading'])"));
+        $this->assertSame($items[Gallery::TYPE_CONDOLENCE], $xpath->evaluate("string({$root}/*[@data-showcase-stack]/following-sibling::h3[@data-showcase-caption])"));
         $this->assertSame(1.0, $xpath->evaluate("count({$root}//*[@data-showcase-slide and not(@hidden)])"));
         $this->assertSame(1.0, $xpath->evaluate("count({$root}//img[@src and @loading='lazy'])"));
         $this->assertSame(4.0, $xpath->evaluate("count({$root}//img[@data-src and not(@src)])"));

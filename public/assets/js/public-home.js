@@ -449,6 +449,7 @@
         var slides = stack.querySelectorAll('[data-showcase-slide]');
         if (slides.length < 2) return;
 
+        var caption = root.querySelector('[data-showcase-caption]');
         var pause = stack.querySelector('[data-showcase-pause]');
         var active = 0;
         var paused = false;
@@ -486,6 +487,7 @@
             active = index;
             twoSlideSide = twoSlideSide === 'next' ? 'previous' : 'next';
             position();
+            caption.textContent = slides[active].querySelector('img').alt;
         }
 
         function schedule() {

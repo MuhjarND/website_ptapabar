@@ -36,6 +36,9 @@ return [
         'public_calendar_url' => $papedaCalendarUrl === ''
             ? 'https://papeda.pta-papuabarat.go.id/api/kalender-publik'
             : $papedaCalendarUrl,
+        'announcement_url' => env('PAPEDA_ANNOUNCEMENT_URL', 'https://papeda.pta-papuabarat.go.id/api/pengumuman-pta'),
+        'announcement_token' => env('PAPEDA_ANNOUNCEMENT_TOKEN'),
+        'announcement_push_token' => env('PAPEDA_ANNOUNCEMENT_PUSH_TOKEN'),
     ],
 
 ];

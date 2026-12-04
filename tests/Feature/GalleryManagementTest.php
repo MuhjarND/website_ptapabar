@@ -105,9 +105,8 @@ class GalleryManagementTest extends TestCase
             $this->assertSame($count, $xpath->evaluate("count({$root}//button[@data-showcase-select and @aria-controls])"));
             $this->assertSame(1.0, $xpath->evaluate("count({$root}//button[@data-showcase-select and @aria-pressed='true'])"));
             $this->assertSame(1.0, $xpath->evaluate("count({$root}/*[@data-showcase-navigation]/following-sibling::*[contains(@class,'home-showcase-stage')])"));
-            foreach (['-1', '1'] as $step) {
-                $this->assertSame(1.0, $xpath->evaluate("count({$root}//button[@data-showcase-step='{$step}'])"));
-            }
+            $this->assertSame($count, $xpath->evaluate("count({$root}/*[@data-showcase-navigation]/button)"));
+            $this->assertSame(0.0, $xpath->evaluate("count({$root}//*[@data-showcase-step or @data-showcase-current])"));
         }
 
         $this->get(route('gallery.index'))->assertOk()->assertDontSee('Banner Baru')->assertDontSee($items[Gallery::TYPE_GREETING]);

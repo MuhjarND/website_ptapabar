@@ -353,8 +353,8 @@ class PublicHomePageTest extends TestCase
         $response->assertSee(route('berita.index', ['news_scope' => Post::NEWS_SCOPE_PERADILAN_AGAMA_PAPUA_BARAT]), false);
         $response->assertDontSee('https://example.com/e-court', false);
         $response->assertSee('data-showcase-video="dQw4w9WgXcQ"', false);
-        $response->assertSee('data-showcase-step="-1"', false)->assertSee('data-showcase-step="1"', false)
-            ->assertSee('data-showcase-current>1</span> / 2', false);
+        $response->assertSee('data-showcase-select="1"', false)->assertDontSee('data-showcase-step', false)
+            ->assertDontSee('data-showcase-current', false);
         $this->get(route('gallery.index'))->assertOk()->assertSee('Galeri Kegiatan')->assertSee('Galeri Layanan');
     }
 

@@ -3,7 +3,7 @@
 @section('page-sidebar', 'true')
 
 @push('styles')
-<link href="{{ asset('assets/css/public-content.css') }}" rel="stylesheet">
+<link href="{{ asset('assets/css/public-content.css') }}?v={{ filemtime(public_path('assets/css/public-content.css')) }}" rel="stylesheet">
 @endpush
 
 @section('content')

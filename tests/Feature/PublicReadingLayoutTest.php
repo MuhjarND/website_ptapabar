@@ -25,7 +25,7 @@ class PublicReadingLayoutTest extends TestCase
             ->assertSee('<h2>Profil Pengadilan</h2>', false)
             ->assertSee('<iframe src="' . $profile . '"', false)
             ->assertSee('referrerpolicy="no-referrer" sandbox', false)
-            ->assertSee('Buka profil di SIMTEPA')
+            ->assertDontSee('Buka profil di SIMTEPA')
             ->assertSee('<p>Lihat juga <a href="' . $profile . '">profil ketua</a>.</p>', false)
             ->assertDontSee('<iframe src="' . $other . '"', false);
         $this->assertSame(1, substr_count($response->getContent(), '<iframe src="' . $profile . '"'));

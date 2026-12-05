@@ -12,19 +12,23 @@
     margin-block: 1rem;
 }
 
+.page-content .content-body > .simtepa-profile {
+    margin-inline: -24px;
+}
+
 .simtepa-profile iframe {
     display: block;
     width: 100%;
-    height: clamp(420px, 72vh, 760px);
-    margin-bottom: .5rem;
+    height: clamp(520px, 90svh, 1040px);
     border: 1px solid var(--border);
     border-radius: 10px;
     background: #fff;
 }
 
-.simtepa-profile > a {
-    color: var(--green);
-    text-decoration: underline;
+@media (max-width: 768px) {
+    .page-content .content-body > .simtepa-profile {
+        margin-inline: -12px;
+    }
 }
 
 .archive-empty {

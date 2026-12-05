@@ -156,7 +156,7 @@
     <script src="https://cdn.ckeditor.com/4.22.1/full/ckeditor.js"></script>
     <script>
         document.querySelectorAll('.rich-editor').forEach(function(el) {
-            CKEDITOR.replace(el.getAttribute('name'), {
+            CKEDITOR.replace(el, {
                 versionCheck: false,
                 height: 400,
                 filebrowserUploadUrl: '{{ route("admin.ckeditor.upload", ["_token" => csrf_token()]) }}',

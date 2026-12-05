@@ -38,8 +38,9 @@
                 <input type="number" name="order" class="form-control" value="{{ old('order', $page->order) }}" style="max-width:120px">
             </div>
             <div class="form-group">
-                <label>Konten</label>
-                <textarea name="content" class="form-control rich-editor" rows="10">{{ old('content', $page->content) }}</textarea>
+                <label for="page-content">Konten</label>
+                <textarea id="page-content" name="content" class="form-control rich-editor" rows="10" aria-describedby="page-content-help">{{ old('content', $page->content) }}</textarea>
+                @include('admin.pages._editor-help')
             </div>
             <div class="form-group">
                 <label class="checkbox-label">

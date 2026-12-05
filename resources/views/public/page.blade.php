@@ -43,7 +43,7 @@
             </div>
             <h1 id="page-reading-title">{{ $page->title }}</h1>
             <div class="content-body">
-                {!! $page->content !!}
+                {!! \App\Support\SimtepaProfile::render($page->content) !!}
                 @if($documents->isNotEmpty())
                     @include('public.partials.transparency-documents')
                 @endif

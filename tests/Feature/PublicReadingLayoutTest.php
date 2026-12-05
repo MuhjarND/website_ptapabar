@@ -11,6 +11,29 @@ class PublicReadingLayoutTest extends TestCase
 {
     use MigratesTestDatabase;
 
+    public function test_standalone_simtepa_profile_link_is_embedded_but_other_content_stays_inline(): void
+    {
+        $profile = 'https://simtepa.mahkamahagung.go.id/share/profil_ketua/html/0123456789abcdef0123456789abcdef';
+        $other = 'https://example.test/share/profil_ketua/html/0123456789abcdef0123456789abcdef';
+        $page = Page::create([
+            'title' => 'Profil Ketua', 'slug' => 'profil-ketua', 'is_active' => true,
+            'content' => '<h2>Profil Pengadilan</h2><p><a href="' . $profile . '">Profil Ketua</a></p>'
+                . '<p>Lihat juga <a href="' . $profile . '">profil ketua</a>.</p><p>' . $other . '</p>',
+        ]);
+
+        $response = $this->get(route('page.show', $page->slug))->assertOk()
+            ->assertSee('<h2>Profil Pengadilan</h2>', false)
+            ->assertSee('<iframe src="' . $profile . '"', false)
+            ->assertSee('referrerpolicy="no-referrer" sandbox', false)
+            ->assertSee('Buka profil di SIMTEPA')
+            ->assertSee('<p>Lihat juga <a href="' . $profile . '">profil ketua</a>.</p>', false)
+            ->assertDontSee('<iframe src="' . $other . '"', false);
+        $this->assertSame(1, substr_count($response->getContent(), '<iframe src="' . $profile . '"'));
+
+        $page->update(['content' => '<p>' . $profile . '</p>']);
+        $this->get(route('page.show', $page->slug))->assertOk()->assertSee('<iframe src="' . $profile . '"', false);
+    }
+
     public function test_public_pages_use_sticky_navigation_with_the_regular_footer_but_home_and_news_are_unchanged(): void
     {
         $page = Page::create([

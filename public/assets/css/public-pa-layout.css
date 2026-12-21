@@ -50,7 +50,7 @@
     justify-content: flex-end;
 }
 
-.home-pa-layout .topbar .container > div:first-child {
+.home-pa-layout .topbar .topbar-address {
     margin-right: auto;
     max-width: 520px;
     overflow: hidden;
@@ -914,45 +914,13 @@
         padding-right: 18px;
     }
 
-    .home-pa-layout .topbar .container > div:first-child {
-        display: none;
-    }
-
-    .home-pa-layout .topbar .container,
-    .home-pa-layout .topbar .topbar-links {
-        justify-content: center;
-    }
-
     .home-pa-layout .header-main {
         min-height: 0;
-        padding-block: 9px;
-    }
-
-    .home-pa-layout .header-identity {
-        gap: 12px;
-    }
-
-    .home-pa-layout .header-logo {
-        flex: 0 0 48px;
-        width: 48px;
-        height: 48px;
-    }
-
-    .home-pa-layout .header-text h1 {
-        font-size: 9px;
-        letter-spacing: .1em;
-    }
-
-    .home-pa-layout .header-text h2 {
-        font-size: 18px;
-    }
-
-    .home-pa-layout .header-text p {
-        display: none;
     }
 
     .home-pa-layout .nav-container {
         justify-content: space-between;
+        min-height: 48px;
     }
 
     .home-pa-layout .mobile-toggle {
@@ -965,10 +933,6 @@
         font-size: 13px;
         font-weight: 800;
         text-transform: uppercase;
-    }
-
-    .home-pa-layout .nav-list.open {
-        top: 56px;
     }
 
     .home-pa-layout .nav-list > li > a {

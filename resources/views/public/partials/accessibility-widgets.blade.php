@@ -32,7 +32,7 @@
 
 <div id="tts-widget" class="tts-widget">
     <button type="button" id="tts-toggle" class="tts-toggle" title="Aksesibilitas" aria-label="Buka pengaturan aksesibilitas" aria-controls="tts-panel" aria-expanded="false">
-        <i class="fas fa-volume-up" id="tts-icon"></i>
+        <i class="fas fa-universal-access" aria-hidden="true"></i>
     </button>
     <div id="tts-panel" class="tts-panel" style="display:none;">
         <div class="tts-header">
@@ -40,7 +40,12 @@
             <button type="button" id="tts-close" class="tts-close" aria-label="Tutup pengaturan aksesibilitas"><i class="fas fa-times" aria-hidden="true"></i></button>
         </div>
         <div class="accessibility-tools">
-            <button type="button" data-contrast aria-pressed="false">Kontras tinggi</button>
+            <div class="accessibility-options">
+                <button type="button" data-accessibility-mode="contrast" aria-pressed="false">Kontras tinggi</button>
+                <button type="button" data-accessibility-mode="links" aria-pressed="false">Sorot tautan</button>
+                <button type="button" data-accessibility-mode="spacing" aria-pressed="false">Spasi baca</button>
+                <button type="button" data-accessibility-reset>Reset pengaturan</button>
+            </div>
             <label for="accessibility-text-size">Ukuran teks</label>
             <select id="accessibility-text-size">
                 <option value="100">100% (normal)</option>
@@ -49,15 +54,20 @@
             </select>
         </div>
         <div class="tts-controls">
-            <button id="tts-play" class="tts-btn tts-btn-play" aria-label="Baca halaman"><i class="fas fa-play" aria-hidden="true"></i></button>
-            <button id="tts-pause" class="tts-btn" aria-label="Jeda pembacaan" style="display:none;"><i class="fas fa-pause" aria-hidden="true"></i></button>
-            <button id="tts-stop" class="tts-btn" aria-label="Hentikan pembacaan"><i class="fas fa-stop" aria-hidden="true"></i></button>
+            <div class="accessibility-options">
+                <button type="button" id="tts-play">Baca halaman</button>
+                <button type="button" id="tts-selection">Baca teks pilihan</button>
+                <button type="button" id="tts-pause" disabled>Jeda</button>
+                <button type="button" id="tts-stop">Hentikan</button>
+                <button type="button" id="tts-auto" aria-pressed="false" aria-describedby="tts-help">Baca otomatis</button>
+            </div>
+            <p id="tts-help">Arahkan kursor ke kata atau blok teks untuk membacanya. Tekan Esc untuk berhenti.</p>
             <div class="tts-speed">
                 <label for="tts-rate">Kecepatan</label>
                 <input type="range" id="tts-rate" min="0.5" max="2" step="0.1" value="1">
                 <span id="tts-rate-val">1x</span>
             </div>
         </div>
-        <div id="tts-status" class="tts-status" role="status">Siap membaca...</div>
+        <div id="tts-status" class="tts-status" role="status">Pembaca suara siap.</div>
     </div>
 </div>

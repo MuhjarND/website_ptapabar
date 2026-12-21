@@ -336,7 +336,8 @@ class PublicController extends Controller
     public function postDetail($slug)
     {
         $post = Post::with(['photos', 'user'])->published()->where('slug', $slug)->firstOrFail();
-        $related = Post::published()->where('category', $post->category)->where('id', '!=', $post->id)->latest()->take(4)->get();
+        $related = Post::published()->where('category', $post->category)->where('id', '!=', $post->id)
+            ->latest()->take($post->category === 'berita' ? 3 : 4)->get();
 
         return $this->renderPostDetail($post, $related);
     }

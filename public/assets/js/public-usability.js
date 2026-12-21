@@ -5,7 +5,7 @@
     var toggle = document.getElementById('tts-toggle');
     var panel = document.getElementById('tts-panel');
     var close = document.getElementById('tts-close');
-    var contrast = document.querySelector('[data-contrast]');
+    var modes = panel.querySelectorAll('[data-accessibility-mode]');
     var textSize = document.getElementById('accessibility-text-size');
     var sidebar = document.querySelector('[data-page-sidebar]');
     var stickyHeader = document.querySelector('[data-sticky-header]');
@@ -75,24 +75,40 @@
             // The controls still work if the browser disables storage.
         }
     }
-    function setContrast(enabled) {
-        document.body.classList.toggle('public-high-contrast', enabled);
-        contrast.setAttribute('aria-pressed', String(enabled));
+    function setMode(button, enabled) {
+        var mode = button.dataset.accessibilityMode;
+        document.body.classList.toggle(mode === 'contrast' ? 'public-high-contrast' : 'public-a11y-' + mode, enabled);
+        button.setAttribute('aria-pressed', String(enabled));
     }
     function setTextSize(size) {
         if (['100', '125', '150'].indexOf(size) === -1) size = '100';
         textSize.value = size;
         document.body.dataset.textSize = size;
     }
-    contrast.addEventListener('click', function () {
-        var enabled = contrast.getAttribute('aria-pressed') !== 'true';
-        setContrast(enabled);
-        preferences('pta-contrast', String(enabled));
+    modes.forEach(function (button) {
+        var key = 'pta-' + button.dataset.accessibilityMode;
+        setMode(button, preferences(key) === 'true');
+        button.addEventListener('click', function () {
+            var enabled = button.getAttribute('aria-pressed') !== 'true';
+            setMode(button, enabled);
+            preferences(key, String(enabled));
+        });
     });
     textSize.addEventListener('change', function () {
         setTextSize(textSize.value);
         preferences('pta-text-size', textSize.value);
     });
-    setContrast(preferences('pta-contrast') === 'true');
     setTextSize(preferences('pta-text-size'));
+    panel.querySelector('[data-accessibility-reset]').addEventListener('click', function () {
+        modes.forEach(function (button) {
+            setMode(button, false);
+            preferences('pta-' + button.dataset.accessibilityMode, 'false');
+        });
+        setTextSize('100');
+        preferences('pta-text-size', '100');
+        panel.querySelector('#tts-stop').click();
+        var rate = panel.querySelector('#tts-rate');
+        rate.value = '1';
+        rate.dispatchEvent(new Event('input'));
+    });
 }());

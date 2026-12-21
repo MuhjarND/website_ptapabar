@@ -1,10 +1,10 @@
 <!-- Top Bar -->
 <div class="topbar">
     <div class="container">
-        <div><i class="fas fa-map-marker-alt"></i> {{ $publicSiteSettings['address'] }}</div>
+        <div class="topbar-address"><i class="fas fa-map-marker-alt" aria-hidden="true"></i> <span>{{ $publicSiteSettings['address'] }}</span></div>
         <div class="topbar-links">
-            <a href="mailto:{{ $publicSiteSettings['email'] }}"><i class="fas fa-envelope"></i> {{ $publicSiteSettings['email'] }}</a>
-            <a href="tel:{{ preg_replace('/[^0-9+]/', '', $publicSiteSettings['phone']) }}"><i class="fas fa-phone"></i> {{ $publicSiteSettings['phone'] }}</a>
+            <a href="mailto:{{ $publicSiteSettings['email'] }}"><i class="fas fa-envelope" aria-hidden="true"></i> <span>{{ $publicSiteSettings['email'] }}</span></a>
+            <a href="tel:{{ preg_replace('/[^0-9+]/', '', $publicSiteSettings['phone']) }}"><i class="fas fa-phone" aria-hidden="true"></i> <span>{{ $publicSiteSettings['phone'] }}</span></a>
             @if(!empty($publicSiteSettings['instagram_url']) || !empty($publicSiteSettings['facebook_url']) || !empty($publicSiteSettings['youtube_url']))
                 <div class="topbar-social-links">
                     @if(!empty($publicSiteSettings['instagram_url']))

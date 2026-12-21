@@ -65,6 +65,19 @@ class PublicPostFlowTest extends TestCase
         $response->assertSee(route('post.detail', $related->slug), false);
     }
 
+    public function test_news_detail_shows_only_the_three_newest_related_posts(): void
+    {
+        $attributes = ['category' => 'berita', 'is_published' => true];
+        $post = Post::create($attributes + ['title' => 'Berita Utama', 'slug' => 'berita-utama']);
+        foreach (range(1, 4) as $number) {
+            $related = Post::create($attributes + ['title' => "Berita Lain $number", 'slug' => "berita-lain-$number"]);
+            $related->forceFill(['created_at' => now()->subDays(5 - $number)])->save();
+        }
+
+        $this->get(route('post.detail', $post->slug))->assertOk()
+            ->assertViewHas('related', fn ($posts) => $posts->pluck('slug')->all() === ['berita-lain-4', 'berita-lain-3', 'berita-lain-2']);
+    }
+
     public function test_search_shows_pages_and_category_specific_post_links()
     {
         $author = $this->makeUser('author-search@example.com', 'author');

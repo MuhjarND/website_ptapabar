@@ -182,9 +182,31 @@ class Post extends Model
         return $query->where('user_id', $user->id);
     }
 
+    public function isFromPapeda(): bool
+    {
+        return $this->papeda_letter_id !== null || $this->papeda_outgoing_letter_id !== null;
+    }
+
+    public function papedaAnnouncementPdfUrl(): ?string
+    {
+        if (!$this->papeda_outgoing_letter_id || !$this->papeda_has_pdf) {
+            return null;
+        }
+
+        $feed = (string) config('services.papeda.announcement_url');
+        if (!filter_var($feed, FILTER_VALIDATE_URL) || parse_url($feed, PHP_URL_SCHEME) !== 'https') {
+            return null;
+        }
+
+        $url = new \GuzzleHttp\Psr7\Uri($feed);
+        $path = rtrim($url->getPath(), '/') . '/surat-keluar/' . (int) $this->papeda_outgoing_letter_id . '/pdf';
+
+        return (string) $url->withPath($path)->withQuery('')->withFragment('');
+    }
+
     public function canBeManagedBy(User $user)
     {
-        if ($this->papeda_letter_id !== null) {
+        if ($this->isFromPapeda()) {
             return false;
         }
 

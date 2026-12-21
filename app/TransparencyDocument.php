@@ -10,6 +10,10 @@ class TransparencyDocument extends Model
 {
     public const PAGE_GROUP = 'transparansi';
     public const STORAGE_DIRECTORY = 'transparency-documents';
+    public const MONTHS = [
+        1 => 'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
+        'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember',
+    ];
 
     protected $fillable = [
         'page_id', 'title', 'year', 'period', 'version', 'budget_code',
@@ -33,6 +37,46 @@ class TransparencyDocument extends Model
         return $query->published()->whereHas('page', function ($pages) {
             $pages->where('menu_group', static::PAGE_GROUP)->where('is_active', true);
         });
+    }
+
+    public function getReportMonthAttribute(): ?int
+    {
+        $period = trim((string) $this->period);
+        if (preg_match('/^' . preg_quote((string) $this->year, '/') . '[-\/](0?[1-9]|1[0-2])$/', $period, $match)
+            || preg_match('/^(0?[1-9]|1[0-2])[-\/]' . preg_quote((string) $this->year, '/') . '$/', $period, $match)) {
+            return (int) $match[1];
+        }
+
+        $label = $period === '' || $period === (string) $this->year ? $this->title : $period;
+        if (preg_match('/\b(semester|triwulan|kuartal|tahunan|caturwulan)\b/iu', $label)) {
+            return null;
+        }
+        $pattern = '/\b(' . implode('|', self::MONTHS) . ')\b/iu';
+        preg_match_all($pattern, $label, $matches);
+        $months = array_unique(array_map('strtolower', $matches[0]));
+
+        return count($months) === 1
+            ? array_search(ucfirst(reset($months)), self::MONTHS, true) ?: null
+            : null;
+    }
+
+    public function publicPreviewUrl(): ?string
+    {
+        if ($this->pdf_path) {
+            return route('transparency-documents.download', $this);
+        }
+
+        $url = (string) $this->external_url;
+        if (!filter_var($url, FILTER_VALIDATE_URL) || parse_url($url, PHP_URL_SCHEME) !== 'https') {
+            return null;
+        }
+        $path = (string) parse_url($url, PHP_URL_PATH);
+        if (parse_url($url, PHP_URL_HOST) === 'drive.google.com'
+            && preg_match('~^/file/d/([A-Za-z0-9_-]+)(?:/|$)~', $path, $match)) {
+            return 'https://drive.google.com/file/d/' . $match[1] . '/preview';
+        }
+
+        return str_ends_with(strtolower($path), '.pdf') ? $url : null;
     }
 
     public function download()

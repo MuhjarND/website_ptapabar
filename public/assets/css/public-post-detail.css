@@ -466,3 +466,21 @@
         align-items: flex-start;
     }
 }
+.post-announcement-pdf {
+    margin-top: 2rem;
+}
+
+.post-announcement-pdf-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem 1.25rem;
+    margin: 0.75rem 0;
+}
+
+.post-announcement-pdf iframe {
+    display: block;
+    width: 100%;
+    height: clamp(24rem, 70vh, 52rem);
+    border: 1px solid #dce3ec;
+    border-radius: 0.5rem;
+}

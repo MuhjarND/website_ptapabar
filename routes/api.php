@@ -20,3 +20,5 @@ Route::middleware('auth:api')->get('/user', function (Request $request) {
 });
 
 Route::put('/papeda/pengumuman', PapedaAnnouncementController::class)->name('papeda.announcements.receive');
+Route::put('/papeda/pengumuman/surat-keluar', PapedaAnnouncementController::class)
+    ->defaults('source', 'outgoing')->name('papeda.announcements.receive-outgoing');

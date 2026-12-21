@@ -33,7 +33,7 @@
             </details>
         </aside>
 
-        <div class="page-content" id="page-reading-pane" role="region" aria-labelledby="page-reading-title" tabindex="-1">
+        <div @class(['page-content', 'transparency-report-page' => $showReportReader]) id="page-reading-pane" role="region" aria-labelledby="page-reading-title" tabindex="-1">
             <div class="breadcrumb">
                 <a href="{{ route('home') }}">Beranda</a>
                 @foreach($breadcrumbs as $bc)
@@ -41,13 +41,15 @@
                 @endforeach
                 &nbsp;/&nbsp; {{ $page->title }}
             </div>
-            <h1 id="page-reading-title">{{ $page->title }}</h1>
-            <div class="content-body">
-                {!! \App\Support\SimtepaProfile::render($page->content) !!}
-                @if($documents->isNotEmpty())
-                    @include('public.partials.transparency-documents')
+            @if($showReportReader)
+                @include('public.partials.transparency-documents')
+                @if($page->hasPublicContent())
+                    <div class="content-body transparency-report-notes">{!! \App\Support\SimtepaProfile::render($page->content) !!}</div>
                 @endif
-            </div>
+            @else
+                <h1 id="page-reading-title">{{ $page->title }}</h1>
+                <div class="content-body">{!! \App\Support\SimtepaProfile::render($page->content) !!}</div>
+            @endif
         </div>
     </div>
 </div>

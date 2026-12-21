@@ -14,24 +14,28 @@ class PapedaAnnouncementController extends Controller
     {
         $token = (string) config('services.papeda.announcement_push_token');
         abort_if(blank($token) || !hash_equals($token, (string) $request->header('X-Papeda-Announcement-Token')), 401);
+        $source = $request->route('source', 'incoming');
 
         $rules = [
             'id' => 'required|integer|min:1',
-            'announcement' => 'present|nullable|array:title,sender_type,published_at',
+            'announcement' => 'present|nullable|array:title,sender_type,published_at,has_pdf',
         ];
         if ($request->input('announcement') !== null) {
             foreach (PapedaAnnouncements::fields() as $key => $rule) {
                 $rules['announcement.' . $key] = $rule;
             }
+            if ($source === 'outgoing') {
+                $rules['announcement.sender_type'] = 'required|in:pta_papua_barat';
+            }
         }
         $data = $request->validate($rules);
 
         try {
-            Cache::store('file')->lock(PapedaAnnouncements::LOCK, 30)->block(2, function () use ($announcements, $data) {
+            Cache::store('file')->lock(PapedaAnnouncements::LOCK, 30)->block(2, function () use ($announcements, $data, $source) {
                 if ($data['announcement'] === null) {
-                    $announcements->withdraw($data['id']);
+                    $announcements->withdraw($data['id'], $source);
                 } else {
-                    $announcements->publish($data['id'], $data['announcement']);
+                    $announcements->publish($data['id'], $data['announcement'], $source);
                 }
             });
         } catch (LockTimeoutException) {

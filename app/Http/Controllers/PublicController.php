@@ -168,14 +168,35 @@ class PublicController extends Controller
                 ->orderByDesc('year')->latest('published_at')->orderByDesc('id')->get();
         }
 
-        return view('public.page', compact('page', 'breadcrumbs', 'siblings', 'children', 'documents'));
+        $showReportReader = $documents->isNotEmpty() || ($page->menu_group === TransparencyDocument::PAGE_GROUP && in_array($page->slug, [
+            'laporan-tahunan', 'laporan-lhkpn-dan-lhkasn', 'neraca', 'realisasi-anggaran',
+            'realisasi-pnbp', 'catatan-atas-laporan-keuangan-calk', 'laporan-kinerja', 'lkjip',
+        ], true));
+        $years = $documents->pluck('year')->map(fn ($year) => (int) $year)->unique()->values();
+        $selectedYear = request()->integer('tahun');
+        if (!$years->containsStrict($selectedYear)) {
+            $selectedYear = $years->first();
+        }
+        $yearDocuments = $documents->where('year', $selectedYear)->sortByDesc('report_month');
+        $hasMonthlyReports = $documents->contains(fn (TransparencyDocument $document) => $document->report_month !== null);
+        $selectedMonth = $hasMonthlyReports ? request()->integer('bulan', $yearDocuments->first()?->report_month ?? 0) : 0;
+        $selectedMonth = array_key_exists($selectedMonth, TransparencyDocument::MONTHS) ? $selectedMonth : 0;
+        $periodDocuments = $selectedMonth ? $yearDocuments->where('report_month', $selectedMonth) : $yearDocuments;
+        $selectedDocument = $periodDocuments->firstWhere('id', request()->integer('dokumen')) ?? $periodDocuments->first();
+
+        return view('public.page', compact(
+            'page', 'breadcrumbs', 'siblings', 'children', 'showReportReader', 'years', 'selectedYear',
+            'hasMonthlyReports', 'selectedMonth', 'periodDocuments', 'selectedDocument'
+        ));
     }
 
     public function transparencyDocumentDownload($document)
     {
         abort_unless(Schema::hasTable('transparency_documents'), 404);
 
-        return TransparencyDocument::visibleToPublic()->findOrFail($document)->preview();
+        $record = TransparencyDocument::visibleToPublic()->findOrFail($document);
+
+        return request()->boolean('unduh') ? $record->download() : $record->preview();
     }
 
     public function berita()

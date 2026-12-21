@@ -67,6 +67,7 @@ class TransparencyDocumentTest extends TestCase
         Storage::disk('local')->put($document->pdf_path, '%PDF-1.4 test');
         $this->get($download)->assertOk()->assertHeader('Content-Type', 'application/pdf')
             ->assertHeader('Content-Disposition', 'inline; filename=dokumen-uji-renstra.pdf');
+        $this->get($download . '?unduh=1')->assertDownload('dokumen-uji-renstra.pdf');
         $this->get($download, ['Range' => 'bytes=0-4'])->assertStatus(206)
             ->assertHeader('Content-Range', 'bytes 0-4/13');
         $this->get(route('admin.transparency-documents.download', $document))->assertRedirect(route('login'));
@@ -150,6 +151,38 @@ class TransparencyDocumentTest extends TestCase
             'external_url' => $source,
         ])->assertSessionHasErrors('pdf_file');
         $this->assertSame(0, TransparencyDocument::count());
+    }
+
+    public function test_public_reader_filters_by_year_and_month_and_preserves_document_versions(): void
+    {
+        $page = $this->page('PNBP');
+        $create = function ($title, $year, $period, $published = true) use ($page) {
+            $document = TransparencyDocument::create(array_replace($this->fields($page), [
+                'title' => $title, 'year' => $year, 'period' => $period,
+                'pdf_path' => 'transparency-documents/' . $title . '.pdf',
+            ]));
+            $document->forceFill(['published_at' => $published ? now() : null])->save();
+
+            return $document;
+        };
+        $january = $create('PNBP Januari', 2026, 'Januari 2026');
+        $february = $create('PNBP Februari', 2026, '2026-02');
+        $revision = $create('PNBP Februari Revisi', 2026, 'Februari 2026');
+        $annual = $create('Laporan Tahun 2025', 2025, 'Semester II Desember 2025');
+        $draft = $create('Draf laporan rahasia', 2026, 'Maret', false);
+        $route = fn (array $params = []) => route('page.show', ['slug' => $page->slug] + $params);
+        $preview = fn (TransparencyDocument $document) => 'src="' . route('transparency-documents.download', $document) . '#pagemode=none&amp;view=FitH"';
+
+        $this->get($route())->assertOk()->assertSee('name="bulan"', false)->assertSee($preview($revision), false)
+            ->assertSee('Dokumen pada periode ini')->assertDontSee($preview($draft), false);
+        $this->get($route(['tahun' => 2026, 'bulan' => 1, 'dokumen' => $february->id]))
+            ->assertOk()->assertSee($preview($january), false)->assertDontSee($preview($february), false);
+        $this->get($route(['tahun' => 2026, 'bulan' => 2, 'dokumen' => $february->id]))
+            ->assertOk()->assertSee($preview($february), false)->assertSee($revision->title);
+        $this->get($route(['tahun' => 2025, 'bulan' => 0]))
+            ->assertOk()->assertSee($preview($annual), false);
+        $this->get($route(['tahun' => 2026, 'bulan' => 3]))
+            ->assertOk()->assertSee('Belum ada laporan untuk periode yang dipilih.')->assertDontSee('class="transparency-pdf"', false);
     }
 
     public function test_author_cannot_manage_documents_and_inactive_page_hides_pdf()

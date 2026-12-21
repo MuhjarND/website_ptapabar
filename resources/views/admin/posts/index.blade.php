@@ -114,7 +114,7 @@
                             </div>
                         @endif
                     </td>
-                    <td class="text-muted">{{ $post->papeda_letter_id ? 'PAPEDA' : ($post->user->name ?? '-') }}</td>
+                    <td class="text-muted">{{ $post->isFromPapeda() ? 'PAPEDA' : ($post->user->name ?? '-') }}</td>
                     <td>
                         @php
                             $statusClass = [

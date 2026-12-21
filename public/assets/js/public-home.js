@@ -502,7 +502,7 @@
                 }
 
                 show((active + 1) % slides.length);
-            }, 7000);
+            }, 3000);
         }
 
         pause.addEventListener('click', function () {

@@ -14,7 +14,7 @@ class SyncPapedaAnnouncements extends Command
 {
     protected $signature = 'papeda:sync-announcements';
 
-    protected $description = 'Synchronize published incoming letters from PAPEDA into PTA announcements';
+    protected $description = 'Synchronize published letters from PAPEDA into PTA announcements';
 
     public function handle(PapedaAnnouncements $announcements): int
     {
@@ -47,7 +47,8 @@ class SyncPapedaAnnouncements extends Command
 
         $rules = [
             'announcements' => 'present|array|list',
-            'announcements.*.id' => 'required|integer|min:1|distinct',
+            'announcements.*.id' => 'required|integer|min:1',
+            'announcements.*.source' => 'sometimes|required|in:incoming,outgoing',
         ];
         foreach (PapedaAnnouncements::fields() as $key => $rule) {
             $rules['announcements.*.' . $key] = $rule;
@@ -60,13 +61,25 @@ class SyncPapedaAnnouncements extends Command
         }
 
         $announcements = $validator->validated()['announcements'];
-        // ponytail: the feed is a full snapshot so withdrawals need no separate stream.
-        $withdrawn = DB::transaction(function () use ($announcements, $writer) {
-            foreach ($announcements as $item) {
-                $writer->publish($item['id'], $item);
+        $bySource = collect($announcements)->groupBy(fn ($item) => $item['source'] ?? 'incoming');
+        foreach ($bySource as $items) {
+            if ($items->pluck('id')->unique()->count() !== $items->count()) {
+                $this->error('Daftar pengumuman PAPEDA berisi ID ganda dalam satu sumber.');
+                return self::FAILURE;
             }
+        }
 
-            return $writer->withdrawMissing(array_column($announcements, 'id'));
+        // ponytail: the feed is a full snapshot so withdrawals need no separate stream.
+        $withdrawn = DB::transaction(function () use ($bySource, $writer) {
+            $withdrawn = 0;
+            foreach (['incoming', 'outgoing'] as $source) {
+                $items = $bySource->get($source, collect());
+                foreach ($items as $item) {
+                    $writer->publish($item['id'], $item, $source);
+                }
+                $withdrawn += $writer->withdrawMissing($items->pluck('id')->all(), $source);
+            }
+            return $withdrawn;
         });
 
         $this->info(sprintf('%d pengumuman PAPEDA aktif; %d ditarik.', count($announcements), $withdrawn));

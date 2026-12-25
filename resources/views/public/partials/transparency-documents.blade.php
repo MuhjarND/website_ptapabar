@@ -1,5 +1,6 @@
 @php
     $previewUrl = $selectedDocument?->publicPreviewUrl();
+    $drive = !$selectedDocument?->pdf_path ? \App\Support\DriveReportLink::parse($selectedDocument?->external_url) : null;
     $pdfViewerOptions = $selectedDocument?->pdf_path || ($previewUrl && preg_match('/\.pdf(?:\?|$)/i', $previewUrl) && !str_contains($previewUrl, '#'))
         ? '#pagemode=none&view=FitH' : '';
     $downloadUrl = $selectedDocument?->pdf_path
@@ -24,7 +25,7 @@
                 <label for="report-year"><i class="far fa-calendar-alt" aria-hidden="true"></i> Tahun</label>
                 <select id="report-year" name="tahun">
                     @foreach($years as $year)
-                        <option value="{{ $year }}" @selected($year === $selectedYear)>{{ $year }}</option>
+                        <option value="{{ $year }}" @selected($year === $selectedYear)>{{ $year ?: 'Tanpa tahun' }}</option>
                     @endforeach
                 </select>
             </div>
@@ -55,7 +56,7 @@
                 <i class="fas fa-info-circle" aria-hidden="true"></i>
                 <div>
                     <strong>{{ $selectedDocument->title }}</strong>
-                    <small>{{ $selectedDocument->period ?: $selectedDocument->year }}
+                    <small>{{ $selectedDocument->period ?: ($selectedDocument->year ?: 'Tanpa tahun') }}
                         @if($selectedDocument->budget_code) · {{ $selectedDocument->budget_code }} @endif
                         @if($selectedDocument->version) · {{ $selectedDocument->version }} @endif
                     </small>
@@ -63,7 +64,7 @@
             </div>
             <div class="transparency-reader-actions">
                 @if($previewUrl)
-                    <a class="transparency-open-pdf" href="{{ $selectedDocument->pdf_path ? $previewUrl : $downloadUrl }}" target="_blank" rel="noopener noreferrer">Buka PDF di tab baru</a>
+                    <a class="transparency-open-pdf" href="{{ $selectedDocument->pdf_path ? $previewUrl : $downloadUrl }}" target="_blank" rel="noopener noreferrer">{{ $drive ? ($drive['folder'] ? 'Buka folder di Google Drive' : 'Buka di Google Drive') : 'Buka PDF di tab baru' }}</a>
                 @endif
                 @if($downloadUrl && ($selectedDocument->pdf_path || !$previewUrl))
                     <a class="transparency-button" href="{{ $downloadUrl }}"

@@ -2,6 +2,7 @@
 
 namespace App;
 
+use App\Support\DriveReportLink;
 use App\Support\LegacyPageReports;
 use App\Support\WordPressContent;
 use Illuminate\Database\Eloquent\Model;
@@ -68,6 +69,10 @@ class TransparencyDocument extends Model
             return route('transparency-documents.download', $this);
         }
 
+        if ($drive = DriveReportLink::parse($this->external_url)) {
+            return $drive['preview'];
+        }
+
         $url = $this->publicSourceUrl();
         if (str_starts_with($url, '/') && LegacyPageReports::source($this->external_url)) {
             return $url;
@@ -76,17 +81,16 @@ class TransparencyDocument extends Model
             return null;
         }
         $path = (string) parse_url($url, PHP_URL_PATH);
-        if (parse_url($url, PHP_URL_HOST) === 'drive.google.com'
-            && preg_match('~^/file/d/([A-Za-z0-9_-]+)(?:/|$)~', $path, $match)) {
-            return 'https://drive.google.com/file/d/' . $match[1] . '/preview';
-        }
-
         return str_ends_with(strtolower($path), '.pdf') ? $url : null;
     }
 
     public function publicSourceUrl(): string
     {
         $url = (string) $this->external_url;
+        if ($drive = DriveReportLink::parse($url)) {
+            return $drive['source'];
+        }
+
         $source = LegacyPageReports::source($url);
         $path = $source ? WordPressContent::filePath($source) : null;
         if (!$path) {

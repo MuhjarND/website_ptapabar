@@ -20,7 +20,7 @@ PDF unggahan disimpan di `storage/app/transparency-documents`, di luar disk Lara
 
 ## Arsip tahunan dari WordPress
 
-PDF lama yang masih tertanam di isi halaman Transparansi masuk ke pembaca PDF dan filter periode tanpa mengubah isi HTML di database. Dokumen yang sudah tercatat di Arsip Dokumen memakai data dan status terbit dari admin. Tautan folder yang bukan berkas tetap ditampilkan di catatan halaman.
+PDF lama serta berkas dan folder Google Drive yang tertanam di halaman laporan masuk ke pembaca dan filter periode tanpa mengubah isi HTML di database. Folder menampilkan daftar berkas di dalam panel Drive, bukan satu PDF. Jika tahun tidak tertulis, pilih **Tanpa tahun**. Dokumen yang sudah tercatat di Arsip Dokumen tetap memakai data dan status terbit dari admin. Google Drive mengikuti izin berbagi aslinya; gunakan akses pelihat publik hanya untuk laporan yang memang boleh dipublikasikan.
 
 Untuk menjadikan arsip yang ditemukan di backup WordPress bisa dikelola dari admin, cadangkan database Laravel lalu impor [`pta-arsip-pdf-tahunan.sql`](../database/sql/pta-arsip-pdf-tahunan.sql) lewat phpMyAdmin. SQL memilih halaman Transparansi aktif berdasarkan slug, hanya menambah tautan yang belum tercatat, dan memerlukan tabel `transparency_documents` yang sudah ada. Impor tidak memindahkan file atau mengubah status dokumen yang sudah terdaftar.
 

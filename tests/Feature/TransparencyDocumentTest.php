@@ -229,12 +229,40 @@ class TransparencyDocumentTest extends TestCase
             <h4>Tahun Anggaran 2025 DIPA 01</h4>
             <figure><table><tr><td>Periode</td><td>Lampiran</td></tr>
             <tr><td>Desember 2025</td><td><a href="$pdf">Lihat</a></td></tr></table></figure>
-            <p><a href="https://drive.google.com/drive/folders/document-folder">Buka folder dokumen</a></p>
+            <p><a href="https://example.test/berkas">Catatan sumber</a></p>
             HTML]);
 
         $this->get(route('page.show', ['slug' => $page->slug, 'tahun' => 2025, 'bulan' => 12]))
             ->assertOk()->assertSee('name="bulan"', false)->assertSee('src="' . $pdf, false)
-            ->assertSeeText('Buka folder dokumen')->assertDontSee('<table>', false);
+            ->assertSeeText('Catatan sumber')->assertDontSee('<table>', false);
+    }
+
+    public function test_drive_previews_use_the_year_written_next_to_each_legacy_link(): void
+    {
+        $page = $this->page('Neraca');
+        $page->update(['content' => <<<'HTML'
+            <h2>2026</h2><h4>DIPA 01</h4>
+            <div><iframe src="https://drive.google.com/embeddedfolderview?id=neraca_26#grid"></iframe></div>
+            <p><strong>Tahun 2025</strong>: <a href="https://drive.google.com/open?id=neraca_25&amp;resourcekey=0-demo">Buka dokumen</a><br>
+                <strong>Tahun 2024</strong>: <a href="https://drive.google.com/uc?export=download&amp;id=neraca_24">Lihat</a></p>
+            <h2>Arsip</h2><p>https://drive.google.com/file/d/neraca_lama/view</p>
+            <p><a href="https://drive.google.com.example.test/open?id=other">Catatan eksternal</a></p>
+            HTML]);
+        $stored = TransparencyDocument::create(array_replace($this->fields($page), [
+            'title' => 'Neraca 2025 terdaftar', 'source' => 'Keuangan', 'external_url' => 'https://drive.google.com/file/d/neraca_25/view',
+        ]));
+        $stored->forceFill(['published_at' => now()])->save();
+        $route = fn (array $query = []) => route('page.show', ['slug' => $page->slug] + $query);
+
+        $this->get($route())->assertOk()->assertSee('src="https://drive.google.com/embeddedfolderview?id=neraca_26#list"', false)
+            ->assertSeeText('Buka folder di Google Drive')->assertSeeText('Tanpa tahun')
+            ->assertDontSee('src="https://drive.google.com.example.test/', false);
+        $this->get($route(['tahun' => 2025]))->assertOk()->assertSeeText($stored->title)
+            ->assertSee('src="https://drive.google.com/file/d/neraca_25/preview?resourcekey=0-demo"', false)
+            ->assertDontSeeText('Dokumen pada periode ini');
+        $this->get($route(['tahun' => 2024]))->assertOk()->assertSee('src="https://drive.google.com/file/d/neraca_24/preview"', false);
+        $this->get($route(['tahun' => 0]))->assertOk()->assertSee('src="https://drive.google.com/file/d/neraca_lama/preview"', false);
+        $this->assertSame('https://drive.google.com/file/d/neraca_25/view', $stored->fresh()->external_url);
     }
 
     public function test_author_cannot_manage_documents_and_inactive_page_hides_pdf()

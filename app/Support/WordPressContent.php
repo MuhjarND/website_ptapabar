@@ -196,14 +196,12 @@ final class WordPressContent
                         $url = self::mediaBase() . $pdf;
                         $path = $pdf;
                     }
-                    $driveFolder = $host === 'drive.google.com' && $path === '/embeddedfolderview' && is_string($query['id'] ?? null)
-                        && preg_match('/^[A-Za-z0-9_-]+$/D', $query['id']);
-                    if ($driveFolder) {
-                        $url = 'https://drive.google.com/drive/folders/' . $query['id'];
-                    }
+                    $drive = $pageLinks ? DriveReportLink::parse($url) : null;
+                    $driveFolder = $drive['folder'] ?? false;
+                    $url = $drive['source'] ?? $url;
                     $isPdf = preg_match('/\.pdf$/iD', $path);
                     $isJdih = $pageLinks && $host === 'jdih.mahkamahagung.go.id';
-                    if ($isPdf || $driveFolder || $isJdih
+                    if ($isPdf || $drive || $isJdih
                         || ($host === 'drive.google.com' && str_starts_with($path, '/file/d/'))
                         || ($host === 'docs.google.com' && preg_match('~^/(document|spreadsheets|presentation)/d/~', $path))) {
                         $link = $out->createElement('a', $driveFolder ? 'Buka folder dokumen' : ($isJdih ? 'Buka JDIH Mahkamah Agung' : 'Buka dokumen'));

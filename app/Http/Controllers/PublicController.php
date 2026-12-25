@@ -165,27 +165,35 @@ class PublicController extends Controller
         $children = $page->activeChildren;
         $documents = collect();
         $pageContent = $page->content;
-        if ($page->menu_group === TransparencyDocument::PAGE_GROUP) {
+        $isTransparency = $page->menu_group === TransparencyDocument::PAGE_GROUP;
+        if ($isTransparency || str_starts_with($page->slug, 'laporan-') || $page->slug === 'program-kerja-tahunan') {
             [$pageContent, $legacyReports] = LegacyPageReports::extract($pageContent, $page->title);
-            $stored = Schema::hasTable('transparency_documents')
+            $stored = $isTransparency && Schema::hasTable('transparency_documents')
                 ? $page->transparencyDocuments()->latest('published_at')->orderByDesc('id')->get() : collect();
             $storedSources = $stored->flatMap(fn ($document) => [
-                LegacyPageReports::source($document->external_url), LegacyPageReports::source($document->source),
+                LegacyPageReports::sourceKey($document->external_url), LegacyPageReports::sourceKey($document->source),
             ])->filter()->flip();
             $documents = $stored->whereNotNull('published_at')->toBase();
-            foreach (array_diff_key($legacyReports, $storedSources->all()) as $url => $report) {
+            foreach ($documents as $document) {
+                $sourceKey = LegacyPageReports::sourceKey($document->external_url);
+                $legacyUrl = $legacyReports[$sourceKey]['external_url'] ?? '';
+                if (str_contains($legacyUrl, '?resourcekey=') && !str_contains($document->external_url, 'resourcekey=')) {
+                    $document->external_url = $legacyUrl;
+                }
+            }
+            foreach (array_diff_key($legacyReports, $storedSources->all()) as $key => $report) {
                 $documents->push((new TransparencyDocument($report))->forceFill([
-                    'id' => -1 - hexdec(substr(hash('sha256', $url), 0, 10)),
+                    'id' => -1 - hexdec(substr(hash('sha256', $key), 0, 10)),
                 ]));
             }
         }
 
-        $showReportReader = $documents->isNotEmpty() || ($page->menu_group === TransparencyDocument::PAGE_GROUP && in_array($page->slug, [
+        $showReportReader = $documents->isNotEmpty() || ($isTransparency && in_array($page->slug, [
             'laporan-tahunan', 'laporan-lhkpn-dan-lhkasn', 'neraca', 'realisasi-anggaran',
             'realisasi-pnbp', 'catatan-atas-laporan-keuangan-calk', 'laporan-kinerja', 'lkjip',
         ], true));
         $years = $documents->pluck('year')->map(fn ($year) => (int) $year)->unique()->sortDesc()->values();
-        $selectedYear = request()->integer('tahun');
+        $selectedYear = request()->integer('tahun', $years->first() ?? 0);
         if (!$years->containsStrict($selectedYear)) {
             $selectedYear = $years->first();
         }

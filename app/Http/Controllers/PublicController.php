@@ -14,6 +14,7 @@ use App\ServiceRequest;
 use App\Setting;
 use App\SiteApplication;
 use App\Slider;
+use App\Support\LegacyPageReports;
 use App\Support\PapedaCalendar;
 use App\Support\WordPressLeadershipNews;
 use App\SurveyIndex;
@@ -163,16 +164,27 @@ class PublicController extends Controller
             : Page::where('menu_group', $page->menu_group)->whereNull('parent_id')->where('is_active', true)->orderBy('order')->get();
         $children = $page->activeChildren;
         $documents = collect();
-        if ($page->menu_group === TransparencyDocument::PAGE_GROUP && Schema::hasTable('transparency_documents')) {
-            $documents = TransparencyDocument::published()->where('page_id', $page->id)
-                ->orderByDesc('year')->latest('published_at')->orderByDesc('id')->get();
+        $pageContent = $page->content;
+        if ($page->menu_group === TransparencyDocument::PAGE_GROUP) {
+            [$pageContent, $legacyReports] = LegacyPageReports::extract($pageContent, $page->title);
+            $stored = Schema::hasTable('transparency_documents')
+                ? $page->transparencyDocuments()->latest('published_at')->orderByDesc('id')->get() : collect();
+            $storedSources = $stored->flatMap(fn ($document) => [
+                LegacyPageReports::source($document->external_url), LegacyPageReports::source($document->source),
+            ])->filter()->flip();
+            $documents = $stored->whereNotNull('published_at')->toBase();
+            foreach (array_diff_key($legacyReports, $storedSources->all()) as $url => $report) {
+                $documents->push((new TransparencyDocument($report))->forceFill([
+                    'id' => -1 - hexdec(substr(hash('sha256', $url), 0, 10)),
+                ]));
+            }
         }
 
         $showReportReader = $documents->isNotEmpty() || ($page->menu_group === TransparencyDocument::PAGE_GROUP && in_array($page->slug, [
             'laporan-tahunan', 'laporan-lhkpn-dan-lhkasn', 'neraca', 'realisasi-anggaran',
             'realisasi-pnbp', 'catatan-atas-laporan-keuangan-calk', 'laporan-kinerja', 'lkjip',
         ], true));
-        $years = $documents->pluck('year')->map(fn ($year) => (int) $year)->unique()->values();
+        $years = $documents->pluck('year')->map(fn ($year) => (int) $year)->unique()->sortDesc()->values();
         $selectedYear = request()->integer('tahun');
         if (!$years->containsStrict($selectedYear)) {
             $selectedYear = $years->first();
@@ -186,7 +198,7 @@ class PublicController extends Controller
 
         return view('public.page', compact(
             'page', 'breadcrumbs', 'siblings', 'children', 'showReportReader', 'years', 'selectedYear',
-            'hasMonthlyReports', 'selectedMonth', 'periodDocuments', 'selectedDocument'
+            'hasMonthlyReports', 'selectedMonth', 'periodDocuments', 'selectedDocument', 'pageContent'
         ));
     }
 

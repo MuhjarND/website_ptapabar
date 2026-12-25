@@ -43,7 +43,7 @@
     });
 
     function setPanel(open) {
-        panel.style.display = open ? 'block' : 'none';
+        panel.hidden = !open;
         toggle.setAttribute('aria-expanded', String(open));
         (open ? close : toggle).focus();
     }
@@ -81,7 +81,7 @@
         button.setAttribute('aria-pressed', String(enabled));
     }
     function setTextSize(size) {
-        if (['100', '125', '150'].indexOf(size) === -1) size = '100';
+        if (!Array.from(textSize.options).some(function (option) { return option.value === size; })) size = '100';
         textSize.value = size;
         document.body.dataset.textSize = size;
     }

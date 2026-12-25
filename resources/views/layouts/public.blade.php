@@ -28,6 +28,7 @@
 </head>
 <body class="@yield('body-class'){{ $stickyHeader ? ' public-sticky-layout' : '' }}">
     <a class="skip-link" href="{{ $hasPageSidebar ? '#page-reading-pane' : '#main-content' }}">Lewati ke konten utama</a>
+    @include('public.partials.accessibility-widgets')
     @if($stickyHeader)
         <div class="public-sticky-header" data-sticky-header>
             @include('public.partials.site-chrome')
@@ -41,7 +42,6 @@
     </main>
 
     @include('public.partials.footer')
-    @include('public.partials.accessibility-widgets')
 
     <script src="{{ asset('assets/js/public-layout.js') }}?v={{ filemtime(public_path('assets/js/public-layout.js')) }}" defer></script>
     <script src="{{ asset('assets/js/public-usability.js') }}?v={{ filemtime(public_path('assets/js/public-usability.js')) }}" defer></script>

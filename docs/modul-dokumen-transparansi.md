@@ -18,6 +18,14 @@ Modul ini mengisi halaman Transparansi yang sudah ada. Tidak ada katalog unduhan
 
 PDF unggahan disimpan di `storage/app/transparency-documents`, di luar disk Laravel `public`. Sertakan folder tersebut dalam backup. Jika halaman tujuan dihapus, dokumen dipertahankan dan tidak dapat diakses publik sampai dipindahkan ke halaman Transparansi yang aktif dan diterbitkan kembali.
 
+## Arsip tahunan dari WordPress
+
+PDF lama yang masih tertanam di isi halaman Transparansi masuk ke pembaca PDF dan filter periode tanpa mengubah isi HTML di database. Dokumen yang sudah tercatat di Arsip Dokumen memakai data dan status terbit dari admin. Tautan folder yang bukan berkas tetap ditampilkan di catatan halaman.
+
+Untuk menjadikan arsip yang ditemukan di backup WordPress bisa dikelola dari admin, cadangkan database Laravel lalu impor [`pta-arsip-pdf-tahunan.sql`](../database/sql/pta-arsip-pdf-tahunan.sql) lewat phpMyAdmin. SQL memilih halaman Transparansi aktif berdasarkan slug, hanya menambah tautan yang belum tercatat, dan memerlukan tabel `transparency_documents` yang sudah ada. Impor tidak memindahkan file atau mengubah status dokumen yang sudah terdaftar.
+
+Untuk pratinjau PDF di subdomain, set `WORDPRESS_UPLOADS_ROOT` ke path absolut folder lama, misalnya `/home/USER/public_html/wp-content/uploads`, lalu jalankan `php artisan config:clear` dengan PHP yang sesuai. Folder harus dapat dibaca oleh PHP. Pembaca akan memakai alamat subdomain sendiri supaya pembatasan `SAMEORIGIN` pada PDF lama tidak memblokir pratinjau. Jika file tidak tersedia di folder itu, pengunjung masih dapat membukanya lewat tautan sumber.
+
 ## Pengujian lokal
 
 ```powershell

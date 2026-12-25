@@ -2,6 +2,8 @@
 
 namespace App;
 
+use App\Support\LegacyPageReports;
+use App\Support\WordPressContent;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -66,7 +68,10 @@ class TransparencyDocument extends Model
             return route('transparency-documents.download', $this);
         }
 
-        $url = (string) $this->external_url;
+        $url = $this->publicSourceUrl();
+        if (str_starts_with($url, '/') && LegacyPageReports::source($this->external_url)) {
+            return $url;
+        }
         if (!filter_var($url, FILTER_VALIDATE_URL) || parse_url($url, PHP_URL_SCHEME) !== 'https') {
             return null;
         }
@@ -77,6 +82,24 @@ class TransparencyDocument extends Model
         }
 
         return str_ends_with(strtolower($path), '.pdf') ? $url : null;
+    }
+
+    public function publicSourceUrl(): string
+    {
+        $url = (string) $this->external_url;
+        $source = LegacyPageReports::source($url);
+        $path = $source ? WordPressContent::filePath($source) : null;
+        if (!$path) {
+            return $url;
+        }
+
+        // The old host permits framing only on its own origin. Reuse the local uploads route on subdomains.
+        $root = config('wordpress.archive_roots.main');
+        if (filled($root) && is_file(rtrim($root, '/\\') . '/' . rawurldecode($path))) {
+            return route('wordpress-uploads.file', ['path' => rawurldecode($path)], false);
+        }
+
+        return WordPressContent::fileUrl($path) ?? $url;
     }
 
     public function download()

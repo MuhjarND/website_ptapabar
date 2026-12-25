@@ -519,10 +519,6 @@
     background: #313536;
 }
 
-.transparency-mobile-preview {
-    display: none;
-}
-
 .transparency-reader-empty {
     display: grid;
     justify-items: center;
@@ -610,20 +606,8 @@
 }
 
 @media (max-width: 600px) {
-    .transparency-pdf,
-    .transparency-open-pdf {
-        display: none;
-    }
-
-    .transparency-mobile-preview {
-        display: grid;
-        justify-items: center;
-        gap: 12px;
-        padding: 24px 12px;
-        border: 1px solid #dceae4;
-        border-radius: 8px;
-        background: #f3f8f6;
-        color: #086549;
+    .transparency-pdf {
+        height: clamp(20rem, 60vh, 32rem);
     }
 
     .transparency-mobile-preview > i {

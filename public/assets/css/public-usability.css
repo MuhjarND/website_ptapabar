@@ -73,10 +73,25 @@ body:not(.home-pa-layout) .header-utility-link small { display: block; }
 .accessibility-options button[aria-pressed="true"] { background: var(--green); color: #fff; }
 .accessibility-options button:disabled { opacity: .55; cursor: default; }
 .tts-controls p { font-size: 12px; line-height: 1.45; }
+.tts-controls-title { font-weight: 800; }
 .tts-status { color: var(--text-light); }
 .tts-widget .tts-controls[hidden] { display: none; }
 body[data-text-size="125"] #main-content { zoom: 1.25; }
 body[data-text-size="150"] #main-content { zoom: 1.5; }
+body[data-text-size="175"] #main-content { zoom: 1.75; }
+body[data-text-size="200"] #main-content { zoom: 2; }
+body[data-text-size]:not([data-text-size="100"]) #main-content {
+    container-type: inline-size;
+    overflow-wrap: anywhere;
+}
+
+@container (max-width: 600px) {
+    body[data-text-size]:not([data-text-size="100"]) #main-content :is(.page-layout, .posts-grid, .home-publications-board, .quick-links-grid, .survey-grid) {
+        grid-template-columns: minmax(0, 1fr);
+    }
+    body[data-text-size]:not([data-text-size="100"]) #main-content .page-sidebar { position: static; }
+}
+
 .court-filter { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; margin: 20px 0; }
 .court-table { overflow-x: auto; }
 .court-table caption { padding: 10px 0; text-align: left; }
@@ -89,6 +104,11 @@ body[data-text-size="150"] #main-content { zoom: 1.5; }
 .public-high-contrast a, .public-high-contrast a *, .public-high-contrast :focus-visible { color: #ffdf60 !important; }
 .public-high-contrast a { text-decoration: underline; }
 .public-high-contrast .slide.active img { filter: brightness(.45); }
+.public-high-contrast .accessibility-options button[aria-pressed="true"] {
+    background-color: #ffdf60 !important;
+    color: #111 !important;
+    border-color: #ffdf60 !important;
+}
 
 @media (max-width: 960px) {
     body:not(.home-pa-layout) .header-utility-links { display: none; }
@@ -162,8 +182,7 @@ body[data-text-size="150"] #main-content { zoom: 1.5; }
 
     .page-content { padding: 20px; }
     .court-section { padding: 30px 0; }
-    body[data-text-size="125"] .floating-icon-text,
-    body[data-text-size="150"] .floating-icon-text {
+    body[data-text-size]:not([data-text-size="100"]) .floating-icon-text {
         position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%);
     }
 }

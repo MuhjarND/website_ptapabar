@@ -11,6 +11,17 @@ class PublicReadingLayoutTest extends TestCase
 {
     use MigratesTestDatabase;
 
+    public function test_public_layout_exposes_a_named_accessibility_panel_before_navigation(): void
+    {
+        $this->get(route('home'))->assertOk()
+            ->assertSeeInOrder(['class="skip-link"', 'id="tts-toggle"', 'id="site-navigation"'], false)
+            ->assertSee('role="dialog" aria-labelledby="tts-title" hidden', false)
+            ->assertSee('data-accessibility-mode="contrast"', false)
+            ->assertSee('<option value="200">200%</option>', false)
+            ->assertSee('id="tts-play"', false)
+            ->assertSee('id="tts-selection"', false);
+    }
+
     public function test_standalone_simtepa_profile_link_is_embedded_but_other_content_stays_inline(): void
     {
         $profile = 'https://simtepa.mahkamahagung.go.id/share/profil_ketua/html/0123456789abcdef0123456789abcdef';

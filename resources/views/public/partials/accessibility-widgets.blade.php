@@ -31,12 +31,12 @@
 @endif
 
 <div id="tts-widget" class="tts-widget">
-    <button type="button" id="tts-toggle" class="tts-toggle" title="Aksesibilitas" aria-label="Buka pengaturan aksesibilitas" aria-controls="tts-panel" aria-expanded="false">
+    <button type="button" id="tts-toggle" class="tts-toggle" title="Aksesibilitas" aria-label="Buka pengaturan aksesibilitas" aria-haspopup="dialog" aria-controls="tts-panel" aria-expanded="false">
         <i class="fas fa-universal-access" aria-hidden="true"></i>
     </button>
-    <div id="tts-panel" class="tts-panel" style="display:none;">
+    <div id="tts-panel" class="tts-panel" role="dialog" aria-labelledby="tts-title" hidden>
         <div class="tts-header">
-            <span><i class="fas fa-headphones" aria-hidden="true"></i> Aksesibilitas</span>
+            <span id="tts-title"><i class="fas fa-headphones" aria-hidden="true"></i> Pengaturan aksesibilitas</span>
             <button type="button" id="tts-close" class="tts-close" aria-label="Tutup pengaturan aksesibilitas"><i class="fas fa-times" aria-hidden="true"></i></button>
         </div>
         <div class="accessibility-tools">
@@ -51,9 +51,12 @@
                 <option value="100">100% (normal)</option>
                 <option value="125">125%</option>
                 <option value="150">150%</option>
+                <option value="175">175%</option>
+                <option value="200">200%</option>
             </select>
         </div>
         <div class="tts-controls">
+            <p class="tts-controls-title">Pembaca suara</p>
             <div class="accessibility-options">
                 <button type="button" id="tts-play">Baca halaman</button>
                 <button type="button" id="tts-selection">Baca teks pilihan</button>

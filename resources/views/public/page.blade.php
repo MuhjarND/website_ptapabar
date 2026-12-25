@@ -43,12 +43,12 @@
             </div>
             @if($showReportReader)
                 @include('public.partials.transparency-documents')
-                @if($page->hasPublicContent())
-                    <div class="content-body transparency-report-notes">{!! \App\Support\SimtepaProfile::render($page->content) !!}</div>
+                @if(filled($pageContent) && $page->hasPublicContent())
+                    <div class="content-body transparency-report-notes">{!! \App\Support\SimtepaProfile::render($pageContent) !!}</div>
                 @endif
             @else
                 <h1 id="page-reading-title">{{ $page->title }}</h1>
-                <div class="content-body">{!! \App\Support\SimtepaProfile::render($page->content) !!}</div>
+                <div class="content-body">{!! \App\Support\SimtepaProfile::render($pageContent) !!}</div>
             @endif
         </div>
     </div>

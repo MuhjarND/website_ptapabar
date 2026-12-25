@@ -1,8 +1,10 @@
 @php
     $previewUrl = $selectedDocument?->publicPreviewUrl();
+    $pdfViewerOptions = $selectedDocument?->pdf_path || ($previewUrl && preg_match('/\.pdf(?:\?|$)/i', $previewUrl) && !str_contains($previewUrl, '#'))
+        ? '#pagemode=none&view=FitH' : '';
     $downloadUrl = $selectedDocument?->pdf_path
         ? route('transparency-documents.download', ['document' => $selectedDocument, 'unduh' => 1])
-        : $selectedDocument?->external_url;
+        : $selectedDocument?->publicSourceUrl();
 @endphp
 
 <section class="transparency-reader" aria-labelledby="page-reading-title">
@@ -43,14 +45,8 @@
 
     @if($selectedDocument)
         @if($previewUrl)
-            <iframe class="transparency-pdf" src="{{ $previewUrl }}{{ $selectedDocument->pdf_path ? '#pagemode=none&view=FitH' : '' }}" title="Pratinjau {{ $selectedDocument->title }}"
+            <iframe class="transparency-pdf" src="{{ $previewUrl }}{{ $pdfViewerOptions }}" title="Pratinjau {{ $selectedDocument->title }}"
                 loading="lazy" referrerpolicy="no-referrer"></iframe>
-            <div class="transparency-mobile-preview">
-                <i class="far fa-file-pdf" aria-hidden="true"></i>
-                <a class="transparency-button" href="{{ $selectedDocument->pdf_path ? $previewUrl : $downloadUrl }}" target="_blank" rel="noopener noreferrer">
-                    Buka PDF
-                </a>
-            </div>
         @else
             <div class="transparency-reader-empty">Dokumen ini dapat dibuka melalui tautan sumber di bawah.</div>
         @endif
@@ -66,10 +62,10 @@
                 </div>
             </div>
             <div class="transparency-reader-actions">
-                @if($previewUrl && $selectedDocument->pdf_path)
-                    <a class="transparency-open-pdf" href="{{ $previewUrl }}" target="_blank" rel="noopener">Buka di tab baru</a>
+                @if($previewUrl)
+                    <a class="transparency-open-pdf" href="{{ $selectedDocument->pdf_path ? $previewUrl : $downloadUrl }}" target="_blank" rel="noopener noreferrer">Buka PDF di tab baru</a>
                 @endif
-                @if($downloadUrl)
+                @if($downloadUrl && ($selectedDocument->pdf_path || !$previewUrl))
                     <a class="transparency-button" href="{{ $downloadUrl }}"
                         @if(!$selectedDocument->pdf_path) target="_blank" rel="noopener noreferrer" @endif>
                         <i class="fas {{ $selectedDocument->pdf_path ? 'fa-download' : 'fa-external-link-alt' }}" aria-hidden="true"></i>

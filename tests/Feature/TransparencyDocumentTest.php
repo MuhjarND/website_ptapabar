@@ -185,6 +185,58 @@ class TransparencyDocumentTest extends TestCase
             ->assertOk()->assertSee('Belum ada laporan untuk periode yang dipilih.')->assertDontSee('class="transparency-pdf"', false);
     }
 
+    public function test_legacy_wordpress_reports_use_the_reader_without_repeating_the_old_links(): void
+    {
+        Storage::fake('local');
+        $root = Storage::disk('local')->path('');
+        config(['wordpress.archive_roots.main' => $root]);
+        Storage::disk('local')->put('2026/07/dipa-01.pdf', "%PDF-1.4\n");
+        $readerPdf = route('wordpress-uploads.file', '2026/07/dipa-01.pdf', false);
+        $uploads = 'https://pta-papuabarat.go.id/wp-content/uploads/';
+        $new = $uploads . '2026/07/dipa-01.pdf';
+        $other = $uploads . '2026/07/dipa-04.pdf';
+        $old = $uploads . '2026/01/dipa-tahun-2025.pdf';
+        $page = $this->page('DIPA');
+        $page->update(['content' => <<<HTML
+            <p>Catatan resmi yang tetap terlihat.</p>
+            <h2>Tahun Anggaran 2026 DIPA 01</h2>
+            <a href="$new">Buka dokumen</a><a href="$new">DIPA 01</a><a href="$new">Download</a>
+            <h2>Tahun Anggaran 2026 DIPA 04</h2><p>$other</p>
+            <h2>Tahun Anggaran 2025 DIPA 01</h2><iframe src="$old"></iframe>
+            HTML]);
+        $route = fn (array $query = []) => route('page.show', ['slug' => $page->slug] + $query);
+        $response = $this->get($route())->assertOk()->assertSee('name="tahun"', false)
+            ->assertSee('src="' . $readerPdf . '#pagemode=none&amp;view=FitH"', false)
+            ->assertSeeText('Tahun Anggaran 2026 DIPA 04')->assertDontSee('Download')
+            ->assertSeeText('Catatan resmi yang tetap terlihat.')->assertDontSee($old);
+        $this->assertSame(2, substr_count($response->getContent(), 'dokumen='));
+        $this->get($readerPdf)->assertOk()->assertHeader('Content-Type', 'application/pdf');
+        $this->get($route(['tahun' => 2025]))->assertOk()->assertSee('src="' . $old, false)->assertDontSee($other);
+
+        $stored = TransparencyDocument::create(array_replace($this->fields($page), ['year' => 2026, 'source' => $new, 'external_url' => $new]));
+        $this->assertSame(1, TransparencyDocument::count());
+        $this->get($route())->assertOk()->assertSee('src="' . $other, false)->assertDontSee($readerPdf);
+        $stored->forceFill(['published_at' => now()])->save();
+        $response = $this->get($route())->assertOk()->assertSee('src="' . $readerPdf, false);
+        $this->assertSame(2, substr_count($response->getContent(), 'dokumen='));
+    }
+
+    public function test_legacy_attachment_table_keeps_the_reporting_month_and_other_sources(): void
+    {
+        $page = $this->page('Realisasi Anggaran');
+        $pdf = 'https://pta-papuabarat.go.id/wp-content/uploads/2026/01/realisasi.pdf';
+        $page->update(['content' => <<<HTML
+            <h4>Tahun Anggaran 2025 DIPA 01</h4>
+            <figure><table><tr><td>Periode</td><td>Lampiran</td></tr>
+            <tr><td>Desember 2025</td><td><a href="$pdf">Lihat</a></td></tr></table></figure>
+            <p><a href="https://drive.google.com/drive/folders/document-folder">Buka folder dokumen</a></p>
+            HTML]);
+
+        $this->get(route('page.show', ['slug' => $page->slug, 'tahun' => 2025, 'bulan' => 12]))
+            ->assertOk()->assertSee('name="bulan"', false)->assertSee('src="' . $pdf, false)
+            ->assertSeeText('Buka folder dokumen')->assertDontSee('<table>', false);
+    }
+
     public function test_author_cannot_manage_documents_and_inactive_page_hides_pdf()
     {
         Storage::fake('local');

@@ -166,9 +166,10 @@ class PublicController extends Controller
         $documents = collect();
         $pageContent = $page->content;
         $isTransparency = $page->menu_group === TransparencyDocument::PAGE_GROUP;
-        if ($isTransparency || str_starts_with($page->slug, 'laporan-') || $page->slug === 'program-kerja-tahunan') {
+        $acceptsDocuments = TransparencyDocument::acceptsPage($page);
+        if ($acceptsDocuments || str_starts_with($page->slug, 'laporan-')) {
             [$pageContent, $legacyReports] = LegacyPageReports::extract($pageContent, $page->title);
-            $stored = $isTransparency && Schema::hasTable('transparency_documents')
+            $stored = $acceptsDocuments && Schema::hasTable('transparency_documents')
                 ? $page->transparencyDocuments()->latest('published_at')->orderByDesc('id')->get() : collect();
             $storedSources = $stored->flatMap(fn ($document) => [
                 LegacyPageReports::sourceKey($document->external_url), LegacyPageReports::sourceKey($document->source),
@@ -199,14 +200,15 @@ class PublicController extends Controller
         }
         $yearDocuments = $documents->where('year', $selectedYear)->sortByDesc('report_month');
         $hasMonthlyReports = $documents->contains(fn (TransparencyDocument $document) => $document->report_month !== null);
-        $selectedMonth = $hasMonthlyReports ? request()->integer('bulan', $yearDocuments->first()?->report_month ?? 0) : 0;
+        $selectedMonth = $hasMonthlyReports ? request()->integer('bulan') : 0;
         $selectedMonth = array_key_exists($selectedMonth, TransparencyDocument::MONTHS) ? $selectedMonth : 0;
         $periodDocuments = $selectedMonth ? $yearDocuments->where('report_month', $selectedMonth) : $yearDocuments;
-        $selectedDocument = $periodDocuments->firstWhere('id', request()->integer('dokumen')) ?? $periodDocuments->first();
+        $pageContent = LegacyPageReports::linkTableReferences($pageContent, $periodDocuments);
+        $requestedDocument = request()->integer('dokumen');
 
         return view('public.page', compact(
             'page', 'breadcrumbs', 'siblings', 'children', 'showReportReader', 'years', 'selectedYear',
-            'hasMonthlyReports', 'selectedMonth', 'periodDocuments', 'selectedDocument', 'pageContent'
+            'hasMonthlyReports', 'selectedMonth', 'periodDocuments', 'requestedDocument', 'pageContent'
         ));
     }
 

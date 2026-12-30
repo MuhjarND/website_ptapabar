@@ -1,13 +1,3 @@
-@php
-    $previewUrl = $selectedDocument?->publicPreviewUrl();
-    $drive = !$selectedDocument?->pdf_path ? \App\Support\DriveReportLink::parse($selectedDocument?->external_url) : null;
-    $pdfViewerOptions = $selectedDocument?->pdf_path || ($previewUrl && preg_match('/\.pdf(?:\?|$)/i', $previewUrl) && !str_contains($previewUrl, '#'))
-        ? '#pagemode=none&view=FitH' : '';
-    $downloadUrl = $selectedDocument?->pdf_path
-        ? route('transparency-documents.download', ['document' => $selectedDocument, 'unduh' => 1])
-        : $selectedDocument?->publicSourceUrl();
-@endphp
-
 <section class="transparency-reader" aria-labelledby="page-reading-title">
     <header class="transparency-reader-heading">
         <span class="transparency-reader-icon" aria-hidden="true"><i class="fas fa-clipboard-check"></i></span>
@@ -44,49 +34,53 @@
         </form>
     @endif
 
-    @if($selectedDocument)
-        @if($previewUrl)
-            <iframe class="transparency-pdf" src="{{ $previewUrl }}{{ $pdfViewerOptions }}" title="Pratinjau {{ $selectedDocument->title }}"
-                loading="lazy" referrerpolicy="no-referrer"></iframe>
-        @else
-            <div class="transparency-reader-empty">Dokumen ini dapat dibuka melalui tautan sumber di bawah.</div>
-        @endif
-        <div class="transparency-reader-footer">
-            <div class="transparency-reader-file">
-                <i class="fas fa-info-circle" aria-hidden="true"></i>
-                <div>
-                    <strong>{{ $selectedDocument->title }}</strong>
-                    <small>{{ $selectedDocument->period ?: ($selectedDocument->year ?: 'Tanpa tahun') }}
-                        @if($selectedDocument->budget_code) · {{ $selectedDocument->budget_code }} @endif
-                        @if($selectedDocument->version) · {{ $selectedDocument->version }} @endif
-                    </small>
-                </div>
-            </div>
-            <div class="transparency-reader-actions">
-                @if($previewUrl)
-                    <a class="transparency-open-pdf" href="{{ $selectedDocument->pdf_path ? $previewUrl : $downloadUrl }}" target="_blank" rel="noopener noreferrer">{{ $drive ? ($drive['folder'] ? 'Buka folder di Google Drive' : 'Buka di Google Drive') : 'Buka PDF di tab baru' }}</a>
-                @endif
-                @if($downloadUrl && ($selectedDocument->pdf_path || !$previewUrl))
-                    <a class="transparency-button" href="{{ $downloadUrl }}"
-                        @if(!$selectedDocument->pdf_path) target="_blank" rel="noopener noreferrer" @endif>
-                        <i class="fas {{ $selectedDocument->pdf_path ? 'fa-download' : 'fa-external-link-alt' }}" aria-hidden="true"></i>
-                        {{ $selectedDocument->pdf_path ? 'Unduh PDF' : 'Buka Sumber' }}
-                    </a>
-                @endif
-            </div>
-        </div>
-        @if($periodDocuments->count() > 1)
-            <nav class="transparency-related" aria-label="Dokumen pada periode ini">
-                <h2>Dokumen pada periode ini</h2>
+    @if($periodDocuments->isNotEmpty())
+        <div class="transparency-document-list" aria-labelledby="transparency-document-list-title">
+            <h2 id="transparency-document-list-title">Dokumen pada periode ini <small>{{ $periodDocuments->count() }} berkas</small></h2>
+            <ul>
                 @foreach($periodDocuments as $document)
-                    <a href="{{ route('page.show', ['slug' => $page->slug, 'tahun' => $selectedYear, 'bulan' => $selectedMonth, 'dokumen' => $document->id]) }}"
-                        @if($document->id === $selectedDocument->id) aria-current="true" @endif>
-                        <i class="far fa-file-alt" aria-hidden="true"></i>
-                        <span>{{ $document->title }}{{ $document->version ? ' · ' . $document->version : '' }}</span>
-                    </a>
+                    @php
+                        $preview = $document->publicPreviewUrl();
+                        $source = $document->pdf_path ? $preview : $document->publicSourceUrl();
+                        $drive = !$document->pdf_path ? \App\Support\DriveReportLink::parse($document->external_url) : null;
+                        $suffix = $document->pdf_path || ($preview && !$drive && !str_contains($preview, '#')) ? '#pagemode=none&view=FitH' : '';
+                        $download = $document->pdf_path ? route('transparency-documents.download', ['document' => $document, 'unduh' => 1]) : null;
+                        $sourceLabel = $drive ? ($drive['folder'] ? 'Buka folder di Google Drive' : 'Buka di Google Drive') : 'Buka di tab baru';
+                    @endphp
+                    <li>
+                        <a id="berkas-{{ $document->id }}" href="{{ $source }}" target="_blank" rel="noopener noreferrer"
+                            data-report-title="{{ $document->title }}" data-report-preview="{{ $preview ? $preview . $suffix : '' }}"
+                            data-report-download="{{ $download }}" data-report-source-label="{{ $sourceLabel }}"
+                            @class(['transparency-document', 'is-requested' => $document->id === $requestedDocument])>
+                            <i class="{{ $drive && $drive['folder'] ? 'far fa-folder-open' : 'far fa-file-alt' }}" aria-hidden="true"></i>
+                            <span>
+                                <strong>{{ $document->title }}</strong>
+                                <small>{{ implode(' · ', array_filter([$document->period ?: ($document->year ?: 'Tanpa tahun'), $document->budget_code, $document->version])) }}</small>
+                            </span>
+                            <i class="fas fa-chevron-right" aria-hidden="true"></i>
+                        </a>
+                    </li>
                 @endforeach
-            </nav>
-        @endif
+            </ul>
+        </div>
+
+        <dialog class="transparency-dialog" data-report-dialog aria-labelledby="transparency-preview-title">
+            <div class="transparency-dialog-header">
+                <h2 id="transparency-preview-title" data-report-dialog-title>Pratinjau dokumen</h2>
+                <form method="dialog">
+                    <button type="submit" class="transparency-button" autofocus>Tutup</button>
+                </form>
+            </div>
+            <iframe class="transparency-pdf" title="Pratinjau dokumen" referrerpolicy="no-referrer" hidden></iframe>
+            <p class="transparency-reader-empty" data-report-no-preview hidden>Pratinjau tidak tersedia. Buka berkas dari tautan sumber.</p>
+            <div class="transparency-dialog-actions">
+                <a class="transparency-open-pdf" data-report-open target="_blank" rel="noopener noreferrer">Buka di tab baru</a>
+                <a class="transparency-button" data-report-download-link hidden>Unduh PDF</a>
+            </div>
+        </dialog>
+        @push('scripts')
+            <script src="{{ asset('assets/js/public-report-preview.js') }}?v={{ filemtime(public_path('assets/js/public-report-preview.js')) }}" defer></script>
+        @endpush
     @else
         <div class="transparency-reader-empty">
             <i class="far fa-file-alt" aria-hidden="true"></i>

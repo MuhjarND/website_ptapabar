@@ -19,7 +19,12 @@ final class LegacyPageReports
             }
         }
 
-        return DriveReportLink::parse($url)['source'] ?? null;
+        if ($drive = DriveReportLink::parse($url)) {
+            return $drive['source'];
+        }
+        $parts = filter_var($url, FILTER_VALIDATE_URL) ? parse_url($url) : [];
+        return ($parts['scheme'] ?? null) === 'https' && !isset($parts['user']) && !isset($parts['pass'])
+            && str_ends_with(strtolower($parts['path'] ?? ''), '.pdf') ? $url : null;
     }
 
     public static function sourceKey(?string $url): ?string
@@ -36,7 +41,7 @@ final class LegacyPageReports
         $dom = HTMLDocument::createFromString('<!doctype html><html><body>' . $html, LIBXML_NOERROR, 'UTF-8');
         $reports = $links = $usedHeadings = $reportTables = [];
         $headings = [];
-        foreach ($dom->body->querySelectorAll('h1,h2,h3,h4,h5,h6,p,a,iframe,embed,object') as $node) {
+        foreach ($dom->body->querySelectorAll('h1,h2,h3,h4,h5,h6,p,pre,a,iframe,embed,object') as $node) {
             $tag = $node->localName;
             $text = Str::squish($node->textContent);
             if (str_starts_with($tag, 'h') || ($tag === 'p' && !$node->querySelector('a,iframe,embed,object')
@@ -52,6 +57,11 @@ final class LegacyPageReports
                 'p' => !$node->querySelector('a,iframe,embed,object') ? $text : null,
                 default => $node->getAttribute('data-src') ?: $node->getAttribute('src'),
             });
+            $url ??= match ($tag) {
+                'iframe' => self::source($node->getAttribute('src')) ?? DriveReportLink::fromIframeMarkup($node->getAttribute('srcdoc'))['source'] ?? null,
+                'p', 'pre' => !$node->querySelector('a,iframe,embed,object') ? (DriveReportLink::fromIframeMarkup($node->textContent)['source'] ?? null) : null,
+                default => null,
+            };
             if (!$url) {
                 continue;
             }
@@ -85,9 +95,6 @@ final class LegacyPageReports
             if (!$year && preg_match('~/wp-content/uploads/((?:19|20)\d{2})/\d{2}/~', $url, $match)) {
                 $year = (int) $match[1];
             }
-            if (!$year && !$drive) {
-                continue;
-            }
             $year ??= 0;
 
             $period = preg_match('/(?<!\d)((?:19|20)\d{2})\s*[-\x{2013}]\s*((?:19|20)\d{2})(?!\d)/u', $headingText, $range)
@@ -95,7 +102,7 @@ final class LegacyPageReports
             $titleFromLink = $text !== '' && !in_array(strtolower($text), ['buka dokumen', 'buka folder dokumen', 'download', 'unduh', 'klik di sini', 'pdf', 'lihat', 'google drive'], true) && !str_contains($text, '://');
             $namedHeading = $headingText !== '' && !preg_match('/^(?:Tahun(?: Anggaran)?\s+)?\d{4}\s*(?:[-\x{2013}]\s*\d{4})?$/iu', $headingText);
             $title = $namedHeading && self::year($headingText) ? $headingText
-                : ($titleFromLink ? str_replace('_', ' ', $text) : (str_contains($url, '/wp-content/uploads/') ? $label : "$pageTitle $year"));
+                : ($titleFromLink ? str_replace('_', ' ', $text) : (!$drive ? $label : "$pageTitle $year"));
             $budgetCode = preg_match('/\bDIPA\s*(0[14])\b/i', $headingText, $code) ? 'DIPA ' . $code[1] : null;
             if (($drive['folder'] ?? false) && !self::year($headingText)) {
                 $budgetCode = null;
@@ -124,11 +131,13 @@ final class LegacyPageReports
             } elseif ($drive && str_contains($url, '?resourcekey=')) {
                 $reports[$key]['external_url'] = $url;
             }
-            if (!$drive || !$table || $periodTable) {
+            if (!$drive || !$table || $periodTable || $tag !== 'a') {
                 $links[] = $node;
                 foreach (array_filter([$heading, $yearHeading]) as $usedHeading) {
                     $usedHeadings[spl_object_id($usedHeading)] = $usedHeading;
                 }
+            } else {
+                $node->setAttribute('data-report-source-key', $key);
             }
         }
 
@@ -184,6 +193,36 @@ final class LegacyPageReports
         }
 
         return [$reports ? trim($dom->body->innerHTML) : $html, $reports];
+    }
+
+    public static function linkTableReferences(?string $html, iterable $documents): ?string
+    {
+        if (!$html || !str_contains($html, 'data-report-source-key=')) {
+            return $html;
+        }
+
+        $bySource = [];
+        foreach ($documents as $document) {
+            foreach ([$document->external_url, $document->source] as $url) {
+                if ($key = self::sourceKey($url)) {
+                    $bySource[$key] ??= 'berkas-' . $document->id;
+                }
+            }
+        }
+        $body = HTMLDocument::createFromString('<!doctype html><html><body>' . $html, LIBXML_NOERROR, 'UTF-8')->body;
+        foreach ($body->querySelectorAll('a[data-report-source-key]') as $link) {
+            $id = $bySource[$link->getAttribute('data-report-source-key')] ?? null;
+            $link->removeAttribute('data-report-source-key');
+            if ($id) {
+                $link->setAttribute('href', '#' . $id);
+                $link->setAttribute('data-report-reference', $id);
+                $link->removeAttribute('target');
+            } else {
+                $link->removeAttribute('href');
+            }
+        }
+
+        return $body->innerHTML;
     }
 
     private static function year(string $value): ?int

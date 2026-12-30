@@ -31,7 +31,7 @@
                 </div>
                 <div class="form-group">
                     <label for="year">Tahun dokumen / tahun awal periode</label>
-                    <input type="number" id="year" name="year" class="form-control" min="1900" max="2100" value="{{ old('year', $document->year) }}" required>
+                    <input type="number" id="year" name="year" class="form-control" min="1900" max="2100" value="{{ old('year', $document->year ?: '') }}" required>
                 </div>
                 <div class="form-group">
                     <label for="period">Periode (opsional)</label>

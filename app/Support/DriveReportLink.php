@@ -2,8 +2,31 @@
 
 namespace App\Support;
 
+use Dom\HTMLDocument;
+
 final class DriveReportLink
 {
+    public static function fromIframeMarkup(?string $markup): ?array
+    {
+        $markup = trim($markup ?? '');
+        if (str_starts_with($markup, '&lt;')) {
+            $markup = html_entity_decode($markup, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+        }
+        if (!preg_match('~^<(?:div|iframe)\b~i', $markup) || !str_contains($markup, 'drive.google.com/')) {
+            return null;
+        }
+
+        $body = HTMLDocument::createFromString('<!doctype html><html><body>' . $markup, LIBXML_NOERROR, 'UTF-8')->body;
+        $frames = $body->querySelectorAll('iframe');
+        if ($frames->length !== 1 || trim($body->textContent) !== '' || $body->querySelector(':not(div,iframe)')) {
+            return null;
+        }
+
+        $frame = $frames->item(0);
+        $drive = self::parse($frame->getAttribute('data-src')) ?? self::parse($frame->getAttribute('src'));
+        return $drive && !$drive['folder'] ? $drive : null;
+    }
+
     public static function parse(?string $url): ?array
     {
         $url = trim((string) $url);

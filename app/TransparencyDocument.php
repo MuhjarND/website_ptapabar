@@ -12,6 +12,7 @@ use Illuminate\Support\Str;
 class TransparencyDocument extends Model
 {
     public const PAGE_GROUP = 'transparansi';
+    private const OTHER_REPORT_PAGES = ['laporan-penggunaan-biaya-perkara', 'program-kerja-tahunan'];
     public const STORAGE_DIRECTORY = 'transparency-documents';
     public const MONTHS = [
         1 => 'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
@@ -37,9 +38,17 @@ class TransparencyDocument extends Model
 
     public function scopeVisibleToPublic($query)
     {
-        return $query->published()->whereHas('page', function ($pages) {
-            $pages->where('menu_group', static::PAGE_GROUP)->where('is_active', true);
-        });
+        return $query->published()->whereHas('page', fn ($pages) => static::eligiblePages($pages)->where('is_active', true));
+    }
+
+    public static function eligiblePages($query)
+    {
+        return $query->where(fn ($pages) => $pages->where('menu_group', static::PAGE_GROUP)->orWhereIn('slug', static::OTHER_REPORT_PAGES));
+    }
+
+    public static function acceptsPage(Page $page): bool
+    {
+        return $page->menu_group === static::PAGE_GROUP || in_array($page->slug, static::OTHER_REPORT_PAGES, true);
     }
 
     public function getReportMonthAttribute(): ?int

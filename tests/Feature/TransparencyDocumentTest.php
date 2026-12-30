@@ -171,10 +171,12 @@ class TransparencyDocumentTest extends TestCase
         $annual = $create('Laporan Tahun 2025', 2025, 'Semester II Desember 2025');
         $draft = $create('Draf laporan rahasia', 2026, 'Maret', false);
         $route = fn (array $params = []) => route('page.show', ['slug' => $page->slug] + $params);
-        $preview = fn (TransparencyDocument $document) => 'src="' . route('transparency-documents.download', $document) . '#pagemode=none&amp;view=FitH"';
+        $preview = fn (TransparencyDocument $document) => 'data-report-preview="' . route('transparency-documents.download', $document) . '#pagemode=none&amp;view=FitH"';
 
         $this->get($route())->assertOk()->assertSee('name="bulan"', false)->assertSee($preview($revision), false)
-            ->assertSee('Dokumen pada periode ini')->assertDontSee($preview($draft), false);
+            ->assertSee($preview($january), false)->assertSee('Dokumen pada periode ini')->assertDontSee($preview($draft), false)
+            ->assertSee('<iframe class="transparency-pdf" title="Pratinjau dokumen" referrerpolicy="no-referrer" hidden>', false)
+            ->assertDontSee('<dialog open', false);
         $this->get($route(['tahun' => 2026, 'bulan' => 1, 'dokumen' => $february->id]))
             ->assertOk()->assertSee($preview($january), false)->assertDontSee($preview($february), false);
         $this->get($route(['tahun' => 2026, 'bulan' => 2, 'dokumen' => $february->id]))
@@ -206,19 +208,19 @@ class TransparencyDocumentTest extends TestCase
             HTML]);
         $route = fn (array $query = []) => route('page.show', ['slug' => $page->slug] + $query);
         $response = $this->get($route())->assertOk()->assertSee('name="tahun"', false)
-            ->assertSee('src="' . $readerPdf . '#pagemode=none&amp;view=FitH"', false)
+            ->assertSee('data-report-preview="' . $readerPdf . '#pagemode=none&amp;view=FitH"', false)
             ->assertSeeText('Tahun Anggaran 2026 DIPA 04')->assertDontSee('Download')
             ->assertSeeText('Catatan resmi yang tetap terlihat.')->assertDontSee($old);
-        $this->assertSame(2, substr_count($response->getContent(), 'dokumen='));
+        $this->assertSame(2, substr_count($response->getContent(), 'data-report-title='));
         $this->get($readerPdf)->assertOk()->assertHeader('Content-Type', 'application/pdf');
-        $this->get($route(['tahun' => 2025]))->assertOk()->assertSee('src="' . $old, false)->assertDontSee($other);
+        $this->get($route(['tahun' => 2025]))->assertOk()->assertSee('data-report-preview="' . $old, false)->assertDontSee($other);
 
         $stored = TransparencyDocument::create(array_replace($this->fields($page), ['year' => 2026, 'source' => $new, 'external_url' => $new]));
         $this->assertSame(1, TransparencyDocument::count());
-        $this->get($route())->assertOk()->assertSee('src="' . $other, false)->assertDontSee($readerPdf);
+        $this->get($route())->assertOk()->assertSee('data-report-preview="' . $other, false)->assertDontSee($readerPdf);
         $stored->forceFill(['published_at' => now()])->save();
-        $response = $this->get($route())->assertOk()->assertSee('src="' . $readerPdf, false);
-        $this->assertSame(2, substr_count($response->getContent(), 'dokumen='));
+        $response = $this->get($route())->assertOk()->assertSee('data-report-preview="' . $readerPdf, false);
+        $this->assertSame(2, substr_count($response->getContent(), 'data-report-title='));
     }
 
     public function test_legacy_attachment_table_keeps_the_reporting_month_and_other_sources(): void
@@ -233,7 +235,7 @@ class TransparencyDocumentTest extends TestCase
             HTML]);
 
         $this->get(route('page.show', ['slug' => $page->slug, 'tahun' => 2025, 'bulan' => 12]))
-            ->assertOk()->assertSee('name="bulan"', false)->assertSee('src="' . $pdf, false)
+            ->assertOk()->assertSee('name="bulan"', false)->assertSee('data-report-preview="' . $pdf, false)
             ->assertSeeText('Catatan sumber')->assertDontSee('<table>', false);
     }
 
@@ -254,15 +256,59 @@ class TransparencyDocumentTest extends TestCase
         $stored->forceFill(['published_at' => now()])->save();
         $route = fn (array $query = []) => route('page.show', ['slug' => $page->slug] + $query);
 
-        $this->get($route())->assertOk()->assertSee('src="https://drive.google.com/embeddedfolderview?id=neraca_26#list"', false)
-            ->assertSeeText('Buka folder di Google Drive')->assertSeeText('Tanpa tahun')
+        $this->get($route())->assertOk()->assertSee('data-report-preview="https://drive.google.com/embeddedfolderview?id=neraca_26#list"', false)
+            ->assertSee('data-report-source-label="Buka folder di Google Drive"', false)->assertSeeText('Tanpa tahun')
             ->assertDontSee('src="https://drive.google.com.example.test/', false);
         $this->get($route(['tahun' => 2025]))->assertOk()->assertSeeText($stored->title)
-            ->assertSee('src="https://drive.google.com/file/d/neraca_25/preview?resourcekey=0-demo"', false)
-            ->assertDontSeeText('Dokumen pada periode ini');
-        $this->get($route(['tahun' => 2024]))->assertOk()->assertSee('src="https://drive.google.com/file/d/neraca_24/preview"', false);
-        $this->get($route(['tahun' => 0]))->assertOk()->assertSee('src="https://drive.google.com/file/d/neraca_lama/preview"', false);
+            ->assertSee('data-report-preview="https://drive.google.com/file/d/neraca_25/preview?resourcekey=0-demo"', false)
+            ->assertSeeText('1 berkas');
+        $this->get($route(['tahun' => 2024]))->assertOk()->assertSee('data-report-preview="https://drive.google.com/file/d/neraca_24/preview"', false);
+        $this->get($route(['tahun' => 0]))->assertOk()->assertSee('data-report-preview="https://drive.google.com/file/d/neraca_lama/preview"', false);
         $this->assertSame('https://drive.google.com/file/d/neraca_25/view', $stored->fresh()->external_url);
+    }
+
+    public function test_reports_show_drive_files_from_html_iframes_and_registered_urls(): void
+    {
+        $page = $this->page('Laporan Penggunaan Biaya Perkara', 'informasi-hukum');
+        $page->update(['slug' => 'laporan-penggunaan-biaya-perkara', 'content' => <<<'HTML'
+            <h3>Tahun 2026</h3><div><iframe src="https://drive.google.com/file/d/laporan_26/preview?usp=embed" width="700"></iframe></div>
+            <h3>Tahun 2025</h3><pre><code>&lt;div&gt;&lt;iframe src="https://drive.google.com/file/d/laporan_25/preview"&gt;&lt;/iframe&gt;&lt;/div&gt;</code></pre>
+            <h3>Tahun 2024</h3><iframe srcdoc='&lt;iframe src="https://drive.google.com/file/d/laporan_24/preview"&gt;&lt;/iframe&gt;'></iframe>
+            HTML]);
+        $route = fn (int $year) => route('page.show', ['slug' => $page->slug, 'tahun' => $year]);
+        foreach ([2026, 2025, 2024] as $year) {
+            $preview = 'https://drive.google.com/file/d/laporan_' . ($year % 100) . '/preview';
+            $this->get($route($year))->assertOk()->assertSee('data-report-preview="' . $preview . '"', false)
+                ->assertDontSee('src="' . $preview, false)->assertDontSee('&lt;iframe', false)->assertDontSee('srcdoc=', false);
+        }
+
+        $this->actingAs($this->user())->post(route('admin.transparency-documents.store'), array_replace($this->fields($page), [
+            'title' => 'Arsip terdaftar', 'year' => 2025, 'external_url' => 'https://drive.google.com/file/d/laporan_25/view',
+        ]))->assertRedirect(route('admin.transparency-documents.index'));
+        $stored = TransparencyDocument::firstOrFail();
+        $this->from(route('admin.transparency-documents.index'))->post(route('admin.transparency-documents.publish', $stored))
+            ->assertSessionHas('success');
+        $this->get($route(2025))->assertOk()->assertSeeText('Arsip terdaftar')->assertSeeText('1 berkas');
+    }
+
+    public function test_legacy_table_links_open_the_same_popup_and_do_not_expose_other_years(): void
+    {
+        $page = $this->page('LHKASN');
+        $page->update(['content' => <<<'HTML'
+            <table>
+                <tr><th>Nama</th><th>Tahun</th><th>Dokumen</th></tr>
+                <tr><td>Pejabat A</td><td>2026</td><td><a href="https://drive.google.com/file/d/report_26/view">Laporan A</a></td></tr>
+                <tr><td>Pejabat B</td><td>2025</td><td><iframe src="https://drive.google.com/file/d/report_25/preview"></iframe></td></tr>
+            </table>
+            HTML]);
+
+        $this->get(route('page.show', ['slug' => $page->slug, 'tahun' => 2026]))->assertOk()
+            ->assertSee('data-report-reference="berkas-', false)
+            ->assertSee('data-report-preview="https://drive.google.com/file/d/report_26/preview"', false)
+            ->assertDontSee('https://drive.google.com/file/d/report_25/preview');
+        $this->get(route('page.show', ['slug' => $page->slug, 'tahun' => 2025]))->assertOk()
+            ->assertSee('data-report-preview="https://drive.google.com/file/d/report_25/preview"', false)
+            ->assertDontSee('https://drive.google.com/file/d/report_26/view');
     }
 
     public function test_author_cannot_manage_documents_and_inactive_page_hides_pdf()

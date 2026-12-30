@@ -181,6 +181,11 @@ final class WordPressContent
             $tag = $node->tagName;
             if (in_array($tag, ['iframe', 'embed', 'object'], true)) {
                 $raw = trim($node->getAttribute($tag === 'object' ? 'data' : 'src'));
+                if ($pageLinks && $tag === 'iframe') {
+                    $iframeDrive = DriveReportLink::parse($node->getAttribute('data-src'))
+                        ?? DriveReportLink::parse($raw) ?? DriveReportLink::fromIframeMarkup($node->getAttribute('srcdoc'));
+                    $raw = $iframeDrive['source'] ?? $raw;
+                }
                 $pdf = self::mediaPath($raw, 'pdf');
                 $url = $pdf ? self::mediaBase() . $pdf : self::link($raw);
                 if ($url && str_starts_with($url, 'https://')) {

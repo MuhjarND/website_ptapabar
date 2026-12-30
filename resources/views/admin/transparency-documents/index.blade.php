@@ -37,14 +37,14 @@
                     <td><strong>{{ $document->title }}</strong><br>{{ $document->source }}</td>
                     <td>{{ optional($document->page)->title ?? 'Halaman tidak tersedia' }}</td>
                     <td>
-                        {{ $document->period ?: $document->year }}
+                        {{ $document->period ?: ($document->year ?: 'Tanpa tahun') }}
                         @if($document->budget_code) <br>{{ $document->budget_code }} @endif
                         @if($document->version) <br>{{ $document->version }} @endif
                     </td>
                     <td>
                         @if($document->published_at)
                             <span class="badge badge-success">Terbit</span>
-                            @if(!$document->page || !$document->page->is_active || $document->page->menu_group !== \App\TransparencyDocument::PAGE_GROUP)
+                            @if(!$document->page || !$document->page->is_active || !\App\TransparencyDocument::acceptsPage($document->page))
                                 <br>Halaman tujuan tidak tampil
                             @endif
                         @else

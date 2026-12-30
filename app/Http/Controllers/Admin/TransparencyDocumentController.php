@@ -29,7 +29,7 @@ class TransparencyDocumentController extends Controller
 
     public function types()
     {
-        $pages = Page::where('menu_group', TransparencyDocument::PAGE_GROUP)
+        $pages = TransparencyDocument::eligiblePages(Page::query())
             ->withCount('transparencyDocuments')->orderBy('title')->paginate(25);
 
         return view('admin.transparency-documents.types', compact('pages'));
@@ -59,8 +59,8 @@ class TransparencyDocumentController extends Controller
     public function publish(TransparencyDocument $transparencyDocument)
     {
         $page = $transparencyDocument->page;
-        if (!$page || !$page->is_active || $page->menu_group !== TransparencyDocument::PAGE_GROUP) {
-            return back()->with('error', 'Pilih halaman Transparansi yang aktif sebelum menerbitkan.');
+        if (!$page || !$page->is_active || !TransparencyDocument::acceptsPage($page)) {
+            return back()->with('error', 'Pilih halaman laporan yang aktif sebelum menerbitkan.');
         }
 
         if (!$transparencyDocument->external_url &&
@@ -89,7 +89,7 @@ class TransparencyDocumentController extends Controller
 
     private function pages()
     {
-        return Page::where('menu_group', TransparencyDocument::PAGE_GROUP)->orderBy('title')->get();
+        return TransparencyDocument::eligiblePages(Page::query())->orderBy('title')->get();
     }
 
     private function form(TransparencyDocument $document)
@@ -100,7 +100,7 @@ class TransparencyDocumentController extends Controller
     private function save(Request $request, TransparencyDocument $document)
     {
         $data = $request->validate([
-            'page_id' => ['required', 'integer', Rule::exists('pages', 'id')->where('menu_group', TransparencyDocument::PAGE_GROUP)],
+            'page_id' => ['required', 'integer', Rule::exists('pages', 'id')->where(fn ($query) => TransparencyDocument::eligiblePages($query))],
             'title' => 'required|string|max:255',
             'year' => 'required|integer|between:1900,2100',
             'period' => 'nullable|string|max:80',

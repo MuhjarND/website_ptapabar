@@ -513,9 +513,8 @@
     display: block;
     width: 100%;
     min-width: 0;
-    height: clamp(21rem, 65vh, 51rem);
-    border: 1px solid #39403f;
-    border-radius: 8px;
+    height: min(70dvh, 48rem);
+    border: 0;
     background: #313536;
 }
 
@@ -532,41 +531,48 @@
     text-align: center;
 }
 
-.transparency-reader-footer,
-.transparency-reader-file,
-.transparency-reader-actions {
+.transparency-dialog {
+    width: min(72rem, calc(100% - 1rem));
+    max-height: calc(100dvh - 1rem);
+    margin: auto;
+    padding: 0;
+    overflow: auto;
+    border: 1px solid #cddfd8;
+    border-radius: 12px;
+    background: #fff;
+    color: #1c293d;
+    box-shadow: 0 18px 55px #081c16a8;
+}
+
+.transparency-dialog::backdrop {
+    background: #071f19ad;
+}
+
+.transparency-dialog [hidden] {
+    display: none;
+}
+
+.transparency-dialog-header,
+.transparency-dialog-actions {
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 12px;
+    padding: 10px 14px;
 }
 
-.transparency-reader-footer {
+.transparency-dialog-header {
     justify-content: space-between;
+}
+
+.transparency-dialog-header h2 {
+    margin: 0;
+    font-size: 1rem;
+    overflow-wrap: anywhere;
+}
+
+.transparency-dialog-actions {
+    justify-content: flex-end;
     flex-wrap: wrap;
-    padding: 8px 10px;
-    background: #eff3f2;
-    border-radius: 8px;
-}
-
-.transparency-reader-file {
-    min-width: 0;
-    color: #243d39;
-    font-size: 0.82rem;
-}
-
-.transparency-reader-file i {
-    color: #086549;
-}
-
-.transparency-reader-file small {
-    display: block;
-    color: #415b56;
-    font-size: 0.76rem;
-}
-
-.transparency-reader-actions {
-    flex-wrap: wrap;
-    margin-left: auto;
 }
 
 .transparency-open-pdf {
@@ -575,44 +581,53 @@
     text-decoration: underline;
 }
 
-.transparency-related {
-    display: grid;
+.transparency-document-list h2 {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
     gap: 6px;
-    padding-top: 7px;
-}
-
-.transparency-related h2 {
+    margin: 6px 0 8px;
     font-size: 0.9rem;
     color: #164b3a;
 }
 
-.transparency-related a {
-    display: flex;
-    align-items: baseline;
-    gap: 8px;
-    padding: 8px 10px;
-    border-radius: 8px;
-    color: #185542;
-    font-size: 0.85rem;
+.transparency-document-list ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    border: 1px solid #d8ece2;
+    border-radius: 10px;
 }
 
-.transparency-related a:hover,
-.transparency-related a[aria-current] {
+.transparency-document-list li + li {
+    border-top: 1px solid #d8ece2;
+}
+
+.transparency-document {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 12px;
+    min-height: 48px;
+    color: #185542;
+    font-size: 0.85rem;
+    overflow-wrap: anywhere;
+}
+
+.transparency-document small {
+    display: block;
+    color: #415b56;
+}
+
+.transparency-document:hover,
+.transparency-document.is-requested {
     background: #e6f3ee;
 }
 
 .transparency-report-notes {
     margin-top: 18px;
-}
-
-@media (max-width: 600px) {
-    .transparency-pdf {
-        height: clamp(20rem, 60vh, 32rem);
-    }
-
-    .transparency-mobile-preview > i {
-        font-size: 28px;
-    }
 }
 
 @media (max-width: 540px) {

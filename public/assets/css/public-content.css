@@ -630,6 +630,14 @@
     margin-top: 18px;
 }
 
+.court-statistics-sheet iframe {
+    display: block;
+    width: 100%;
+    height: clamp(25rem, 64vh, 38rem);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+}
+
 @media (max-width: 540px) {
     .transparency-reader-heading {
         gap: 10px;

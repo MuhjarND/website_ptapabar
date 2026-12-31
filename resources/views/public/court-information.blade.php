@@ -11,6 +11,11 @@
     'summons' => 'Panggilan Ghaib',
 ][$type])
 @section('title', $title)
+@if(!empty($statisticsSheetUrl))
+    @push('styles')
+        <link href="{{ asset('assets/css/public-content.css') }}?v={{ filemtime(public_path('assets/css/public-content.css')) }}" rel="stylesheet">
+    @endpush
+@endif
 @section('content')
 <div class="section court-section">
 <div class="container">
@@ -24,6 +29,15 @@
                     <button type="submit">Tampilkan</button>
                 </form>
             @elseif($type === 'statistics')
+                @if($statisticsSheetUrl)
+                    <section class="court-statistics-sheet" aria-labelledby="court-statistics-sheet-title">
+                        <h2 id="court-statistics-sheet-title">Rekap Kinerja Perkara Banding</h2>
+                        <p><a href="{{ $statisticsSheetUrl }}" target="_blank" rel="noopener noreferrer">Buka rekap di Google Sheets</a></p>
+                        <iframe src="{{ $statisticsSheetUrl }}" title="Rekap kinerja perkara banding di Google Sheets"
+                            loading="lazy" referrerpolicy="no-referrer" sandbox="allow-scripts allow-same-origin"></iframe>
+                    </section>
+                    <h2>Rekap Bulanan</h2>
+                @endif
                 <form method="GET" class="court-filter">
                     <label for="tahun">Tahun laporan</label>
                     <input id="tahun" type="number" name="tahun" value="{{ $year }}" min="1900" max="2100" required>
@@ -93,7 +107,7 @@
                     <p>Buka <a href="https://putusan3.mahkamahagung.go.id/direktori/">Direktori Putusan Mahkamah Agung</a>, lalu pilih Pengadilan Tinggi Agama Papua Barat pada filter pengadilan.</p>
                 @endif
             @elseif($rows->isEmpty())
-                <p>{{ $type === 'hearings' ? 'Belum ada jadwal sidang yang dipublikasikan untuk tanggal ini.' : 'Belum ada laporan perkara yang dipublikasikan untuk tahun ini.' }}</p>
+                <p>{{ $type === 'hearings' ? 'Belum ada jadwal sidang yang dipublikasikan untuk tanggal ini.' : 'Belum ada rekap bulanan yang dipublikasikan untuk tahun ini.' }}</p>
             @else
                 <div class="court-table" tabindex="0" role="region" aria-label="{{ $title }}">
                     <table>

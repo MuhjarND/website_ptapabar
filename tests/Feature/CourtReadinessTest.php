@@ -5,9 +5,11 @@ namespace Tests\Feature;
 use App\CaseStatistic;
 use App\Page;
 use App\ServiceRequest;
+use App\Setting;
 use App\User;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
@@ -72,6 +74,30 @@ class CourtReadinessTest extends TestCase
         $this->put(route('admin.court-information.update', ['statistics', $id]), array_replace($data, ['is_published' => '0']))
             ->assertRedirect(route('admin.court-information.index', 'statistics'));
         $this->get('/statistik-perkara?tahun=2026')->assertOk()->assertDontSee('Oktober 2026');
+    }
+
+    public function test_statistics_sheet_import_is_repeatable_and_keeps_monthly_reports(): void
+    {
+        CaseStatistic::create([
+            'period' => '2026-10-01', 'opening' => 4, 'received' => 8, 'decided' => 10,
+            'closing' => 2, 'source' => 'Rekap bulanan', 'is_published' => true,
+        ]);
+        $sql = file_get_contents(database_path('sql/pta-statistik-perkara-google-sheets.sql'));
+        DB::unprepared($sql);
+        DB::unprepared($sql);
+        $this->assertSame(1, Setting::where('key', 'case_statistics_sheet_url')->count());
+        $sheet = Setting::get('case_statistics_sheet_url');
+        $this->assertStringContainsString('pubhtml?gid=1898195055&', $sheet);
+        $this->get('/statistik-perkara?tahun=2026')->assertOk()
+            ->assertSee('<iframe src="' . e($sheet) . '"', false)->assertSeeText('Oktober 2026');
+        $this->get('/statistik-perkara?tahun=2025')->assertOk()
+            ->assertSee('<iframe src="' . e($sheet) . '"', false)->assertDontSeeText('Oktober 2026');
+
+        $other = 'https://docs.google.com.example.test/spreadsheets/d/e/not-a-sheet/pubhtml';
+        Setting::set('case_statistics_sheet_url', $other);
+        DB::unprepared($sql);
+        $this->assertSame($other, Setting::get('case_statistics_sheet_url'));
+        $this->get('/statistik-perkara')->assertOk()->assertDontSee('court-statistics-sheet-title');
     }
 
     public function test_deployment_redirects_are_opt_in_and_use_only_explicit_targets()
